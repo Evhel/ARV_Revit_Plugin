@@ -1,4 +1,10 @@
-﻿using System;
+using ARV.Common;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
@@ -7,7 +13,7 @@ namespace ARV.AreaReinforcementHosts
 {
     internal sealed class ParameterValue
     {
-        internal int ParameterId;
+        internal ArvId ParameterId;
         internal string Name;
         internal StorageType Storage;
         internal object Value;
@@ -22,7 +28,7 @@ namespace ARV.AreaReinforcementHosts
                 // These four comparison indicators are not layer configuration inputs.
                 // Revit can expose IsReadOnly=false but still reject Set. Preserve and
                 // verify the actual bar types, spacing, hooks and activity instead.
-                if (IsLayerMatch(p.Id.IntegerValue)) continue;
+                if (IsLayerMatch(p.Id.GetIdValue())) continue;
                 var global = p.GetAssociatedGlobalParameter();
                 if (p.IsReadOnly && global == ElementId.InvalidElementId) continue;
                 object value;
@@ -33,7 +39,7 @@ namespace ARV.AreaReinforcementHosts
                     case StorageType.ElementId: value = p.AsElementId(); break;
                     default: value = p.AsString() ?? ""; break;
                 }
-                values.Add(new ParameterValue { ParameterId = p.Id.IntegerValue, Name = p.Definition.Name, Storage = p.StorageType, Value = value, Global = global });
+                values.Add(new ParameterValue { ParameterId = p.Id.GetIdValue(), Name = p.Definition.Name, Storage = p.StorageType, Value = value, Global = global });
             }
             return values;
         }
@@ -41,7 +47,7 @@ namespace ARV.AreaReinforcementHosts
         private Parameter Get(Element element)
         {
             var p = ParameterId < 0 ? element.get_Parameter((BuiltInParameter)ParameterId) :
-                element.Parameters.Cast<Parameter>().SingleOrDefault(value => value.Id.IntegerValue == ParameterId);
+                element.Parameters.Cast<Parameter>().SingleOrDefault(value => value.Id.GetIdValue() == ParameterId);
             if (p == null || p.StorageType != Storage)
                 throw new InvalidOperationException("Не найден параметр «" + Name + "» нового армирования.");
             return p;
@@ -97,7 +103,7 @@ namespace ARV.AreaReinforcementHosts
             }
         }
 
-        private static bool IsLayerMatch(int parameterId)
+        private static bool IsLayerMatch(ArvId parameterId)
         {
             return parameterId == (int)BuiltInParameter.REBAR_SYSTEM_TOP_MAJOR_MATCHES_TOP_MINOR ||
             parameterId == (int)BuiltInParameter.REBAR_SYSTEM_BOTTOM_MAJOR_MATCHES_BOTTOM_MINOR ||

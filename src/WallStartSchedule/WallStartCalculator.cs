@@ -1,3 +1,8 @@
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +27,7 @@ namespace WallStartSchedule
                 if (selectedTypes.Count == 0 || selectedTypes.Keys.Any(k => k < 1 || k > 5)) throw new InvalidOperationException("Выберите типы отделки для колонок 1–5.");
                 if (!Algorithms.TryNumber(areaCoefficient.ToString(System.Globalization.CultureInfo.InvariantCulture), out double coefficient) || coefficient < 0 || coefficient > 100)
                     throw new InvalidOperationException("Коэффициент должен быть от 0 до 100.");
-                if (selectedTypes.Values.Select(id => id.IntegerValue).Distinct().Count() != selectedTypes.Count)
+                if (selectedTypes.Values.Select(id => id.GetIdValue()).Distinct().Count() != selectedTypes.Count)
                     throw new InvalidOperationException("Один тип стены нельзя выбрать для нескольких колонок.");
                 var rooms = new FilteredElementCollector(doc).OfClass(typeof(SpatialElement)).OfType<Room>()
                     .Where(r => r.Area > 0 && !string.IsNullOrWhiteSpace(r.Number)).ToList();
@@ -39,38 +44,51 @@ namespace WallStartSchedule
                     }
                 }
                 var walls = new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>().ToList();
-                var selectedIds = new HashSet<int>(selectedTypes.Values.Select(id => id.IntegerValue));
-                var filtered = walls.Where(w => selectedIds.Contains(w.GetTypeId().IntegerValue)).ToList();
-                var byRoom = filtered.ToLookup(w => RevitSupport.Text(w.LookupParameter("ADSK_Группирование")));
+                var selectedIds = new HashSet<ArvId>(selectedTypes.Values.Select(id => id.GetIdValue()));
+                int filteredCount=0;
+                var byRoom=new Dictionary<string,Dictionary<ArvId,List<Wall>>>(StringComparer.Ordinal);
+                foreach(var wall in walls)
+                {
+                    ArvId typeId=wall.GetTypeId().GetIdValue();if(!selectedIds.Contains(typeId))continue;
+                    filteredCount++;
+                    string number=RevitSupport.Text(wall.LookupParameter("ADSK_Группирование"));
+                    Dictionary<ArvId,List<Wall>> types;List<Wall> bucket;
+                    if(!byRoom.TryGetValue(number,out types)){types=new Dictionary<ArvId,List<Wall>>();byRoom.Add(number,types);}
+                    if(!types.TryGetValue(typeId,out bucket)){bucket=new List<Wall>();types.Add(typeId,bucket);}
+                    bucket.Add(wall);
+                }
+                var descriptions=new Dictionary<ArvId,string>();
                 var groupRooms = new Dictionary<string, List<Room>>();
                 using (var transaction = new Transaction(doc, "Черновая отделка стен"))
                 {
                     transaction.Start();
                     foreach (var room in rooms)
                     {
-                        for (int column = 1; column <= 5; column++)
-                        {
-                            RevitSupport.SetText(room, MaterialParameter(column), "");
-                            RevitSupport.SetNumber(room, AreaParameter(column), 0);
-                        }
+                        Dictionary<ArvId,List<Wall>> roomWalls;byRoom.TryGetValue(room.Number,out roomWalls);
                         var present = new List<int>();
-                        foreach (var selected in selectedTypes.OrderBy(p => p.Key))
+                        for(int column=1;column<=5;column++)
                         {
-                            var matches = byRoom[room.Number].Where(w => w.GetTypeId().IntegerValue == selected.Value.IntegerValue).ToList();
-                            if (matches.Count == 0) continue;
-                            present.Add(selected.Key);
-                            var type = doc.GetElement(selected.Value);
-                            string description = RevitSupport.Text(type.LookupParameter("ВО_Описание"));
-                            if (string.IsNullOrWhiteSpace(description)) throw new InvalidOperationException("У типа «" + type.Name + "» не заполнен ВО_Описание.");
-                            double area = 0;
-                            foreach (var wall in matches)
+                            string description="";double area=0;ElementId typeId;List<Wall> matches;
+                            if(selectedTypes.TryGetValue(column,out typeId)&&roomWalls!=null&&roomWalls.TryGetValue(typeId.GetIdValue(),out matches))
                             {
-                                var parameter = wall.get_Parameter(BuiltInParameter.HOST_AREA_COMPUTED);
-                                if (parameter == null || parameter.StorageType != StorageType.Double) throw new InvalidOperationException("Не найдена площадь стены " + wall.Id);
-                                area += parameter.AsDouble();
+                                present.Add(column);
+                                if(!descriptions.TryGetValue(typeId.GetIdValue(),out description))
+                                {
+                                    var type=doc.GetElement(typeId);description=RevitSupport.Text(type.LookupParameter("ВО_Описание"));
+                                    if(string.IsNullOrWhiteSpace(description))throw new InvalidOperationException("У типа «"+type.Name+"» не заполнен ВО_Описание.");
+                                    descriptions.Add(typeId.GetIdValue(),description);
+                                }
+                                foreach(var wall in matches)
+                                {
+                                    var parameter=wall.get_Parameter(BuiltInParameter.HOST_AREA_COMPUTED);
+                                    if(parameter==null||parameter.StorageType!=StorageType.Double)throw new InvalidOperationException("Не найдена площадь стены "+wall.Id);
+                                    area+=parameter.AsDouble();
+                                }
+                                area*=1+coefficient/100.0;
                             }
-                            RevitSupport.SetText(room, MaterialParameter(selected.Key), description);
-                            RevitSupport.SetNumber(room, AreaParameter(selected.Key), area * (1 + coefficient / 100.0));
+                            // Write final values once; unchanged reruns no longer clear and refill outputs.
+                            RevitSupport.SetText(room,MaterialParameter(column),description);
+                            RevitSupport.SetNumber(room,AreaParameter(column),area);
                         }
                         string key = string.Join(",", present);
                         if (!groupRooms.ContainsKey(key)) groupRooms[key] = new List<Room>();
@@ -83,7 +101,7 @@ namespace WallStartSchedule
                     }
                     RevitSupport.Commit(transaction);
                 }
-                return new CalculateResult { Success = true, RoomsCount = rooms.Count, TotalWallsCount = walls.Count, FilteredWallsCount = filtered.Count };
+                return new CalculateResult { Success = true, RoomsCount = rooms.Count, TotalWallsCount = walls.Count, FilteredWallsCount = filteredCount };
             }
             catch (Exception ex) { return new CalculateResult { Success = false, ErrorMessage = ex.Message }; }
         }

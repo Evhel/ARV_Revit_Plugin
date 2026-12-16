@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
@@ -30,7 +30,7 @@ namespace ARV.AreaReinforcementHosts
                 transaction.SetFailureHandlingOptions(options);
                 foreach (var id in ids)
                 {
-                    var result = new RehostResult { OldId = id.IntegerValue.ToString(), NewId = "—", HostId = "—", Status = "Пропущено" };
+                    var result = new RehostResult { OldId = id.GetIdValue().ToString(), NewId = "—", HostId = "—", Status = "Пропущено" };
                     using (var item = new SubTransaction(doc))
                     {
                         item.Start();
@@ -40,7 +40,7 @@ namespace ARV.AreaReinforcementHosts
                             if (source == null) throw new InvalidOperationException("Армирование по площади больше не существует.");
                             var snapshot = new AreaSnapshot(doc, source);
                             var host = explicitHost ?? HostGeometry.FindWall(doc, snapshot, floorWalls);
-                            result.HostId = host.Id.IntegerValue.ToString();
+                            result.HostId = host.Id.GetIdValue().ToString();
                             if (source.GetHostId() == host.Id)
                             {
                                 item.RollBack();
@@ -79,7 +79,7 @@ namespace ARV.AreaReinforcementHosts
                             snapshot.Verify(target);
                             if (target.GetHostId() != host.Id) throw new InvalidOperationException("После пересоздания изменилась основа.");
                             if (item.Commit() != TransactionStatus.Committed) throw new InvalidOperationException("Изменение не подтверждено Revit.");
-                            result.NewId = newId.IntegerValue.ToString();
+                            result.NewId = newId.GetIdValue().ToString();
                             result.Status = "Изменено";
                             result.Detail = "Контур и настройки сохранены. Старые марки/размеры могут потерять связь.";
                         }

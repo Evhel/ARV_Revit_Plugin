@@ -1,4 +1,9 @@
-﻿using System;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -34,9 +39,9 @@ namespace ARV.ElementViews
                         item.Start();
                         try
                         {
-                            if(doc.GetElement(new ElementId(element.Id))==null) throw new InvalidOperationException("Элемент больше не существует.");
+                            if(doc.GetElement(ARV.Common.ElementIds.Create(element.Id))==null) throw new InvalidOperationException("Элемент больше не существует.");
                             string token=string.IsNullOrWhiteSpace(candidate.Value)?serial.ToString(CultureInfo.InvariantCulture):candidate.Value.Trim();
-                            var created=new List<ViewSection>();
+                            var created=new List<ViewSection>();var assignedTemplates=new List<ElementId>();
                             foreach(var request in options.Views)
                             {
                                 var volume=ElementViewMath.Volume(element.Corners,element.AxisX,element.AxisY,request.Kind,request.OffsetMm/304.8,request.SideMm/304.8,request.AboveMm/304.8,request.BelowMm/304.8);
@@ -45,14 +50,15 @@ namespace ARV.ElementViews
                                 transform.BasisY=CatalogBuilder.Point(volume.Up);transform.BasisZ=CatalogBuilder.Point(volume.Direction);
                                 var box=new BoundingBoxXYZ{Transform=transform,Min=CatalogBuilder.Point(volume.Min),Max=CatalogBuilder.Point(volume.Max),Enabled=true};
                                 for(int axis=0;axis<3;axis++) {box.set_MinEnabled(axis,true);box.set_MaxEnabled(axis,true);}
-                                var view=ViewSection.CreateSection(doc,new ElementId(options.SectionTypeId),box);
+                                var view=ViewSection.CreateSection(doc,ARV.Common.ElementIds.Create(options.SectionTypeId),box);
                                 view.Name=Algorithms.UniqueName(ElementViewMath.Name(request.Prefix,token,request.Suffix),names);
                                 view.ViewTemplateId=ElementId.InvalidElementId;
                                 view.CropBoxActive=true;view.CropBoxVisible=false;
-                                var id=new ElementId(request.TemplateId);
+                                var id=ARV.Common.ElementIds.Create(request.TemplateId);
                                 var template=doc.GetElement(id) as View;
-                                if(request.TemplateId<=0 || template==null || !template.IsTemplate || !view.IsValidViewTemplate(id))
-                                    throw new InvalidOperationException("Выберите совместимый шаблон: "+request.Label+".");
+                                if(request.TemplateId<=0 || template==null || !template.IsTemplate)
+                                    throw new InvalidOperationException("Выберите шаблон: "+request.Label+".");
+                                template=SectionTemplateAdapter.Resolve(doc,view,template,names);id=template.Id;
                                 view.ViewTemplateId=id;
                                 view.ApplyViewTemplateParameters(template);
                                 doc.Regenerate();
@@ -69,7 +75,7 @@ namespace ARV.ElementViews
                                 var titleParameter=view.get_Parameter(BuiltInParameter.VIEW_DESCRIPTION);
                                 if(titleParameter==null || titleParameter.IsReadOnly || !titleParameter.Set(title) || titleParameter.AsString()!=title)
                                     throw new InvalidOperationException("Не удалось заполнить «Заголовок на листе»: "+request.Label);
-                                created.Add(view);
+                                created.Add(view);assignedTemplates.Add(id);
                             }
                             if(options.CreateSheet)
                             {
@@ -79,7 +85,7 @@ namespace ARV.ElementViews
                                     stage.Start();
                                     try
                                     {
-                                        var symbol=doc.GetElement(new ElementId(options.TitleBlockId)) as FamilySymbol;
+                                        var symbol=doc.GetElement(ARV.Common.ElementIds.Create(options.TitleBlockId)) as FamilySymbol;
                                         if(symbol==null) throw new InvalidOperationException("Не найден тип основной надписи.");
                                         if(!symbol.IsActive) {symbol.Activate();doc.Regenerate();}
                                         sheet=ViewSheet.Create(doc,symbol.Id);doc.Regenerate();
@@ -126,7 +132,7 @@ namespace ARV.ElementViews
                                 }
                             }
                             for(int index=0;index<created.Count;index++)
-                                if(created[index].ViewTemplateId.IntegerValue!=options.Views[index].TemplateId)
+                                if(created[index].ViewTemplateId!=assignedTemplates[index])
                                     throw new InvalidOperationException("После обработки потерян шаблон вида: "+created[index].Name);
                             if(item.Commit()!=TransactionStatus.Committed) throw new InvalidOperationException("Revit не подтвердил создание комплекта.");
                             viewNames=names;sheetNumbers=numbers;
@@ -160,8 +166,8 @@ namespace ARV.ElementViews
                 {
                     var parameters=ports.Select(p=>p.Port.get_Parameter(BuiltInParameter.VIEWPORT_DETAIL_NUMBER)).ToArray();
                     var current=parameters.Select(p=>p?.AsString()??"").ToArray();
-                    var ids=new HashSet<int>(ports.Select(p=>p.Port.Id.IntegerValue));
-                    var occupied=sheet.GetAllViewports().Where(id=>!ids.Contains(id.IntegerValue)).Select(id=>doc.GetElement(id).get_Parameter(BuiltInParameter.VIEWPORT_DETAIL_NUMBER)?.AsString()??"").ToArray();
+                    var ids=new HashSet<ArvId>(ports.Select(p=>p.Port.Id.GetIdValue()));
+                    var occupied=sheet.GetAllViewports().Where(id=>!ids.Contains(id.GetIdValue())).Select(id=>doc.GetElement(id).get_Parameter(BuiltInParameter.VIEWPORT_DETAIL_NUMBER)?.AsString()??"").ToArray();
                     var final=ElementViewMath.DetailNumbers(current,options.Views.Select(v=>v.DetailNumber).ToArray(),occupied);
                     var changed=Enumerable.Range(0,ports.Count).Where(i=>current[i]!=final[i]).ToArray();
                     foreach(int i in changed)
@@ -207,10 +213,10 @@ namespace ARV.ElementViews
                 var view=views[index];
                 if(!Viewport.CanAddViewToSheet(doc,sheet.Id,view.Id)) throw new InvalidOperationException("Вид нельзя разместить: "+view.Name);
                 var port=Viewport.Create(doc,sheet.Id,view.Id,XYZ.Zero);
-                int typeId=options.Views[index].ViewportTypeId;
+                ArvId typeId=options.Views[index].ViewportTypeId;
                 if(typeId>0)
                 {
-                    var id=new ElementId(typeId);
+                    var id=ARV.Common.ElementIds.Create(typeId);
                     if(!port.GetValidTypes().Contains(id)) throw new InvalidOperationException("Недопустимый тип видового экрана: "+view.Name);
                     port.ChangeTypeId(id);
                     if(port.GetTypeId()!=id) throw new InvalidOperationException("Не применён тип видового экрана.");

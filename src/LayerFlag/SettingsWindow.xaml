@@ -1,0 +1,34 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ARV.LayerFlag.SettingsWindow" Title="ARV — Настройки флажка" Width="660" Height="570" MinWidth="320" MinHeight="230" WindowStartupLocation="Manual" Style="{DynamicResource Arv.DialogWindow}" ResizeMode="NoResize">
+ <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/LayerFlag;component/Common/ArvTheme.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel Margin="12,12,12,8"><StackPanel Orientation="Horizontal"><Image Source="/LayerFlag;component/Common/Settings.png" Width="32" Height="32"/><TextBlock Text="Настройки флажка" Style="{StaticResource Arv.Heading}" Margin="12,0,0,0" VerticalAlignment="Center"/></StackPanel><TextBlock Text="Подписи слоёв и исключения сохраняются в текущем проекте." Style="{StaticResource Arv.HelpText}" Margin="0,6,0,0"/></StackPanel>
+  <Grid Margin="12,0,12,8" Grid.Row="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Border Style="{StaticResource Arv.Card}" Margin="0,0,0,8" Grid.Row="0"><StackPanel>
+     <TextBlock Text="Вариант для новых флажков" Style="{StaticResource Arv.SectionHeading}"/>
+     <CheckBox x:Name="CompactTextBox" Content="Сжатый: текст и ширина строк × 0,85" ToolTip="Без галочки — обычный вариант. Оба варианта загружаются из папки Families установленного комплекта. При обновлении сохраняется семейство каждого флажка." Margin="0,6,0,0"/>
+     
+    </StackPanel></Border>
+    <Border Style="{StaticResource Arv.Card}" Margin="0,0,0,8" Grid.Row="1"><StackPanel>
+     <Label Content="Параметр материала для подписи" Target="{Binding ElementName=ParameterBox}" Style="{StaticResource Arv.InputLabel}"/>
+     <ComboBox x:Name="ParameterBox" ToolTip="По умолчанию — ADSK_Материал наименование по GUID. Пустое значение — «-»." DisplayMemberPath="Name" SelectedValuePath="Key" Style="{StaticResource Arv.ComboBox}"/>
+     
+    </StackPanel></Border>
+    <Border Style="{StaticResource Arv.Card}" Grid.Row="2"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="Не показывать материалы" Style="{StaticResource Arv.SectionHeading}" Grid.Row="0"/>
+     <Label Content="Поиск по имени материала" Target="{Binding ElementName=SearchBox}" Style="{StaticResource Arv.InputLabel}" Margin="0,6,0,0" Grid.Row="1"/>
+     <TextBox x:Name="SearchBox" TextChanged="SearchChanged" Style="{StaticResource Arv.TextBox}" Grid.Row="2"/>
+     <TextBlock Text="Галочка исключает материал целиком. Поиск сохраняет отмеченные материалы." Style="{StaticResource Arv.HelpText}" Margin="0,8,0,8" Grid.Row="3"/>
+     <DataGrid x:Name="MaterialsGrid" IsReadOnly="False" AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single" Style="{StaticResource Arv.DataGrid}" Grid.Row="4">
+      <DataGrid.RowStyle><Style TargetType="DataGridRow"><Setter Property="ToolTip" Value="{Binding Name}"/></Style></DataGrid.RowStyle>
+      <DataGrid.Columns>
+       <DataGridTemplateColumn Header="Исключить" Width="90"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Excluded, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+       <DataGridTextColumn Header="Материал" Binding="{Binding Name}" IsReadOnly="True" Width="*"/>
+      </DataGrid.Columns>
+     </DataGrid>
+    </Grid></Border>
+    <TextBlock x:Name="ValidationMessage" Foreground="{StaticResource Arv.Error}" TextWrapping="Wrap" Margin="0,10,0,0" Grid.Row="3"/>
+   </Grid><Border Grid.Row="2" BorderBrush="{StaticResource Arv.Border}" BorderThickness="0,1,0,0" Padding="12,8" Background="{StaticResource Arv.Surface}"><StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+   <Button x:Name="OkButton" Content="Сохранить" IsDefault="True" Click="SaveClick" Style="{StaticResource Arv.PrimaryButton}"/>
+   <Button x:Name="CancelButton" Content="Отмена" IsCancel="True" Margin="8,0,0,0" Style="{StaticResource Arv.Button}"/>
+  </StackPanel></Border>
+ </Grid>
+</Window>

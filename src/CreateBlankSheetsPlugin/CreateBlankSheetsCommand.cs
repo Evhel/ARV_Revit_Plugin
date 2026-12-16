@@ -24,7 +24,7 @@ namespace CreateBlankSheetsPlugin
                 }
                 var window = new MainWindow(data.Application, titleBlocks);
                 if (window.ShowDialog() != true) return Result.Cancelled;
-                using (var transaction = new Transaction(doc, "Создать чистые листы"))
+                using (var transaction = new Transaction(doc, "Создать листы"))
                 {
                     transaction.Start();
                     var symbol = (FamilySymbol)doc.GetElement(window.SelectedTitleBlockId);

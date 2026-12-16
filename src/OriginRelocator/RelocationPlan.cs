@@ -1,3 +1,9 @@
+using ARV.Common;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,25 +19,25 @@ namespace Arv.OriginRelocator
         public readonly List<ElementState> Annotations = new List<ElementState>();
         public readonly List<ViewState> Views = new List<ViewState>();
         public readonly List<ElementId> ElevationMarkers = new List<ElementId>();
-        public readonly Dictionary<int, int> Parent = new Dictionary<int, int>();
-        public readonly Dictionary<int, bool> Pins = new Dictionary<int, bool>();
+        public readonly Dictionary<ArvId, ArvId> Parent = new Dictionary<ArvId, ArvId>();
+        public readonly Dictionary<ArvId, bool> Pins = new Dictionary<ArvId, bool>();
         public readonly List<ElementState> Stationary = new List<ElementState>();
-        public readonly Dictionary<int, Transform> LinkTransforms = new Dictionary<int, Transform>();
-        public readonly HashSet<int> OriginalIds = new HashSet<int>();
-        public readonly Dictionary<int, string> OriginalDescriptions = new Dictionary<int, string>();
-        public readonly HashSet<int> AnnotationViewIds = new HashSet<int>();
+        public readonly Dictionary<ArvId, Transform> LinkTransforms = new Dictionary<ArvId, Transform>();
+        public readonly HashSet<ArvId> OriginalIds = new HashSet<ArvId>();
+        public readonly Dictionary<ArvId, string> OriginalDescriptions = new Dictionary<ArvId, string>();
+        public readonly HashSet<ArvId> AnnotationViewIds = new HashSet<ArvId>();
         public readonly List<ElementId> SectionBoxes = new List<ElementId>();
-        public readonly Dictionary<int, BoundingBoxXYZ> BoxesBefore = new Dictionary<int, BoundingBoxXYZ>();
-        public readonly Dictionary<int, ElementState> MarkerStates = new Dictionary<int, ElementState>();
-        public readonly Dictionary<int, XYZ> ViewportCenters = new Dictionary<int, XYZ>();
+        public readonly Dictionary<ArvId, BoundingBoxXYZ> BoxesBefore = new Dictionary<ArvId, BoundingBoxXYZ>();
+        public readonly Dictionary<ArvId, ElementState> MarkerStates = new Dictionary<ArvId, ElementState>();
+        public readonly Dictionary<ArvId, XYZ> ViewportCenters = new Dictionary<ArvId, XYZ>();
         public readonly List<ElementState> SheetStates = new List<ElementState>();
-        public readonly Dictionary<int, ViewportLabelState> ViewportLabels = new Dictionary<int, ViewportLabelState>();
+        public readonly Dictionary<ArvId, ViewportLabelState> ViewportLabels = new Dictionary<ArvId, ViewportLabelState>();
         public readonly List<ViewGraphicState> ViewGraphics = new List<ViewGraphicState>();
-        public readonly List<int> BlockedLinkGroups = new List<int>();
-        public readonly HashSet<int> Excluded = new HashSet<int>();
-        public readonly Dictionary<int, ElementId> SectionViewElements = new Dictionary<int, ElementId>();
-        public readonly Dictionary<int, double> LevelElevations = new Dictionary<int, double>();
-        public readonly Dictionary<int, bool> LevelPins = new Dictionary<int, bool>();
+        public readonly List<ArvId> BlockedLinkGroups = new List<ArvId>();
+        public readonly HashSet<ArvId> Excluded = new HashSet<ArvId>();
+        public readonly Dictionary<ArvId, ElementId> SectionViewElements = new Dictionary<ArvId, ElementId>();
+        public readonly Dictionary<ArvId, double> LevelElevations = new Dictionary<ArvId, double>();
+        public readonly Dictionary<ArvId, bool> LevelPins = new Dictionary<ArvId, bool>();
 
         public static bool IsModelView(View v)
         { return !v.IsTemplate && (v is ViewPlan || v is ViewSection); }
@@ -43,26 +49,26 @@ namespace Arv.OriginRelocator
             foreach (Element e in all)
             {
                 Workset workset = doc.GetWorksetTable().GetWorkset(e.WorksetId);
-                plan.OriginalIds.Add(e.Id.IntegerValue);
-                plan.OriginalDescriptions[e.Id.IntegerValue] = DescribeOriginal(e, workset);
+                plan.OriginalIds.Add(e.Id.GetIdValue());
+                plan.OriginalDescriptions[e.Id.GetIdValue()] = DescribeOriginal(e, workset);
             }
             foreach (Level level in all.OfType<Level>())
             {
-                plan.LevelElevations[level.Id.IntegerValue] = level.ProjectElevation;
-                plan.LevelPins[level.Id.IntegerValue] = level.Pinned;
+                plan.LevelElevations[level.Id.GetIdValue()] = level.ProjectElevation;
+                plan.LevelPins[level.Id.GetIdValue()] = level.Pinned;
             }
-            HashSet<int> stationary = new HashSet<int>();
+            HashSet<ArvId> stationary = new HashSet<ArvId>();
             foreach (Element e in all)
             {
                 bool link = IsStationaryElement(e);
                 if (!link) continue;
-                stationary.Add(e.Id.IntegerValue);
+                stationary.Add(e.Id.GetIdValue());
                 ElementState state = ElementState.Capture(e);
                 if (state != null) plan.Stationary.Add(state);
                 RevitLinkInstance revit = e as RevitLinkInstance;
                 ImportInstance import = e as ImportInstance;
-                if (revit != null) plan.LinkTransforms[e.Id.IntegerValue] = revit.GetTransform();
-                if (import != null) plan.LinkTransforms[e.Id.IntegerValue] = import.GetTransform();
+                if (revit != null) plan.LinkTransforms[e.Id.GetIdValue()] = revit.GetTransform();
+                if (import != null) plan.LinkTransforms[e.Id.GetIdValue()] = import.GetTransform();
             }
 
             // Explicit ownership is stronger than the general logical-child API.
@@ -80,7 +86,7 @@ namespace Arv.OriginRelocator
                 if (family != null)
                 {
                     if (family.SuperComponent != null) plan.SetParent(e.Id, family.SuperComponent.Id);
-                    else if (family.Host != null && !(family.Host is Level) && !stationary.Contains(family.Host.Id.IntegerValue))
+                    else if (family.Host != null && !(family.Host is Level) && !stationary.Contains(family.Host.Id.GetIdValue()))
                         plan.SetParent(e.Id, family.Host.Id);
                 }
                 MultiSegmentGrid chain = e as MultiSegmentGrid;
@@ -89,7 +95,7 @@ namespace Arv.OriginRelocator
                 if (sketch != null)
                 {
                     foreach (ElementId child in sketch.GetAllElements()) plan.SetParent(child, sketch.OwnerId);
-                    plan.Excluded.Add(sketch.Id.IntegerValue);
+                    plan.Excluded.Add(sketch.Id.GetIdValue());
                 }
                 Stairs stairs = e as Stairs;
                 if (stairs != null)
@@ -113,9 +119,9 @@ namespace Arv.OriginRelocator
 
             foreach (Element e in all)
             {
-                if (stationary.Contains(e.Id.IntegerValue) && e.GroupId != ElementId.InvalidElementId)
-                    plan.BlockedLinkGroups.Add(e.GroupId.IntegerValue);
-                if (stationary.Contains(e.Id.IntegerValue) || !CandidateModel(e, plan.Excluded)) continue;
+                if (stationary.Contains(e.Id.GetIdValue()) && e.GroupId != ElementId.InvalidElementId)
+                    plan.BlockedLinkGroups.Add(e.GroupId.GetIdValue());
+                if (stationary.Contains(e.Id.GetIdValue()) || !CandidateModel(e, plan.Excluded)) continue;
                 ElementState s = ElementState.Capture(e);
                 if (s == null)
                 { report.Lines.Add("Без размещённой геометрии: " + RelocationReport.Describe(e)); continue; }
@@ -123,14 +129,14 @@ namespace Arv.OriginRelocator
             }
             // Logical children include generated reinforcement, openings, hosted geometry etc.
             // View-specific children are handled separately; analytical models follow their physical hosts.
-            HashSet<int> modelIds = new HashSet<int>(plan.Models.Select(x => x.Id.IntegerValue));
+            HashSet<ArvId> modelIds = new HashSet<ArvId>(plan.Models.Select(x => x.Id.GetIdValue()));
             foreach (ElementState s in plan.Models)
                 foreach (ElementId child in doc.GetElement(s.Id).GetDependentElements(null))
-                    if (modelIds.Contains(child.IntegerValue) && child != s.Id &&
-                        !plan.Parent.ContainsKey(child.IntegerValue) && !plan.Ancestors(s.Id.IntegerValue).Contains(child.IntegerValue))
+                    if (modelIds.Contains(child.GetIdValue()) && child != s.Id &&
+                        !plan.Parent.ContainsKey(child.GetIdValue()) && !plan.Ancestors(s.Id.GetIdValue()).Contains(child.GetIdValue()))
                         plan.SetParent(child, s.Id);
             foreach (ElementState s in plan.Models)
-                if (!plan.Ancestors(s.Id.IntegerValue).Any(modelIds.Contains)) plan.ModelRoots.Add(s.Id);
+                if (!plan.Ancestors(s.Id.GetIdValue()).Any(modelIds.Contains)) plan.ModelRoots.Add(s.Id);
 
             List<View> views = all.OfType<View>().Where(IsModelView).ToList();
             foreach (View v in views) if (v.CropBox != null) plan.Views.Add(new ViewState(v));
@@ -140,14 +146,14 @@ namespace Arv.OriginRelocator
                 {
                 plan.ElevationMarkers.Add(marker.Id);
                 ElementState state = ElementState.Capture(marker);
-                if (state == null) throw new InvalidOperationException("Не читается положение фасадной марки " + marker.Id.IntegerValue);
-                plan.MarkerStates.Add(marker.Id.IntegerValue, state);
+                if (state == null) throw new InvalidOperationException("Не читается положение фасадной марки " + marker.Id.GetIdValue());
+                plan.MarkerStates.Add(marker.Id.GetIdValue(), state);
             }
 
             foreach (Viewport viewport in all.OfType<Viewport>())
             {
-                plan.ViewportCenters[viewport.Id.IntegerValue] = viewport.GetBoxCenter();
-                plan.ViewportLabels[viewport.Id.IntegerValue] = new ViewportLabelState(viewport);
+                plan.ViewportCenters[viewport.Id.GetIdValue()] = viewport.GetBoxCenter();
+                plan.ViewportLabels[viewport.Id.GetIdValue()] = new ViewportLabelState(viewport);
                 View v = doc.GetElement(viewport.ViewId) as View;
                 if (v == null || v.IsTemplate) continue;
                 if (!IsModelView(v))
@@ -160,27 +166,27 @@ namespace Arv.OriginRelocator
                             "для аннотаций 3D-вида требуется отдельная поддержка.");
                     continue;
                 }
-                plan.AnnotationViewIds.Add(v.Id.IntegerValue);
+                plan.AnnotationViewIds.Add(v.Id.GetIdValue());
                 ElementId primary = v.GetPrimaryViewId();
-                if (primary != ElementId.InvalidElementId) plan.AnnotationViewIds.Add(primary.IntegerValue);
+                if (primary != ElementId.InvalidElementId) plan.AnnotationViewIds.Add(primary.GetIdValue());
             }
             // Ownerview filtering includes hidden annotations and avoids visibility-based omission.
             List<string> annotationIssues = new List<string>();
             foreach (Element e in all)
             {
-                if (!IsAnnotation(e) || plan.Excluded.Contains(e.Id.IntegerValue)) continue;
+                if (!IsAnnotation(e) || plan.Excluded.Contains(e.Id.GetIdValue())) continue;
                 ElementId ownerId = AnnotationOwner(e);
-                if (!plan.AnnotationViewIds.Contains(ownerId.IntegerValue)) continue;
+                if (!plan.AnnotationViewIds.Contains(ownerId.GetIdValue())) continue;
                 View owner = doc.GetElement(ownerId) as View;
                 ElementState state = ElementState.Capture(e, owner, true);
                 if (state != null) plan.Annotations.Add(state);
                 else
                 {
                     string category = e.Category == null ? "(нет)" :
-                        e.Category.Name + " / " + e.Category.Id.IntegerValue + " / " +
-                        (Enum.GetName(typeof(BuiltInCategory), e.Category.Id.IntegerValue) ?? "(неизвестная категория)");
+                        e.Category.Name + " / " + e.Category.Id.GetIdValue() + " / " +
+                        (Enum.GetName(typeof(BuiltInCategory), e.Category.Id.GetIdValue()) ?? "(неизвестная категория)");
                     string issue = RelocationReport.Describe(e) + " / категория: " + category +
-                        " / вид: " + owner.Name + " (" + owner.Id.IntegerValue + ")";
+                        " / вид: " + owner.Name + " (" + owner.Id.GetIdValue() + ")";
                     annotationIssues.Add(issue);
                     report.Lines.Add("НЕ ОПРЕДЕЛЕНО ПОЛОЖЕНИЕ ОФОРМЛЕНИЯ: " + issue);
                 }
@@ -188,30 +194,30 @@ namespace Arv.OriginRelocator
             foreach (ElementState state in plan.Annotations.Where(s => doc.GetElement(s.Id) is Group))
             {
                 Group group = (Group)doc.GetElement(state.Id);
-                report.Lines.Add("ГРУППА ОФОРМЛЕНИЯ: " + group.Id.IntegerValue + " / " + group.Name +
-                    " / вид " + state.ViewId.IntegerValue + " / членов " + group.GetMemberIds().Count +
-                    " / присоединена " + group.IsAttached + " / основа " + group.AttachedParentId.IntegerValue);
+                report.Lines.Add("ГРУППА ОФОРМЛЕНИЯ: " + group.Id.GetIdValue() + " / " + group.Name +
+                    " / вид " + state.ViewId.GetIdValue() + " / членов " + group.GetMemberIds().Count +
+                    " / присоединена " + group.IsAttached + " / основа " + group.AttachedParentId.GetIdValue());
             }
             if (annotationIssues.Count > 0)
                 throw new InvalidOperationException("Не удалось определить положение оформления (" + annotationIssues.Count +
                     " элементов):\n" + string.Join("\n", annotationIssues.Take(5)) +
                     "\nПолный список записан в отчёт.");
-            HashSet<int> sheetIds = new HashSet<int>(all.OfType<ViewSheet>().Select(s => s.Id.IntegerValue));
-            foreach (Element e in all.Where(e => e.ViewSpecific && sheetIds.Contains(e.OwnerViewId.IntegerValue) && IsAnnotation(e)))
+            HashSet<ArvId> sheetIds = new HashSet<ArvId>(all.OfType<ViewSheet>().Select(s => s.Id.GetIdValue()));
+            foreach (Element e in all.Where(e => e.ViewSpecific && sheetIds.Contains(e.OwnerViewId.GetIdValue()) && IsAnnotation(e)))
             {
                 ElementState state = ElementState.Capture(e, doc.GetElement(e.OwnerViewId) as View, true);
                 if (state != null) plan.SheetStates.Add(state);
             }
             foreach (View3D v in all.OfType<View3D>().Where(v => !v.IsTemplate && v.IsSectionBoxActive))
-            { plan.SectionBoxes.Add(v.Id); plan.BoxesBefore[v.Id.IntegerValue] = v.GetSectionBox(); }
+            { plan.SectionBoxes.Add(v.Id); plan.BoxesBefore[v.Id.GetIdValue()] = v.GetSectionBox(); }
 
-            HashSet<int> movable = new HashSet<int>(plan.Models.Select(x => x.Id.IntegerValue)
-                .Concat(plan.Annotations.Select(x => x.Id.IntegerValue))
-                .Concat(plan.ElevationMarkers.Select(x => x.IntegerValue))
-                .Concat(plan.Views.Select(x => x.Id.IntegerValue)).Concat(plan.ViewportCenters.Keys)
-                .Concat(plan.SectionViewElements.Values.Select(x => x.IntegerValue))
-                .Concat(plan.ViewGraphics.Select(x => x.State.Id.IntegerValue)));
-            foreach (int id in movable) plan.Pins[id] = doc.GetElement(new ElementId(id)).Pinned;
+            HashSet<ArvId> movable = new HashSet<ArvId>(plan.Models.Select(x => x.Id.GetIdValue())
+                .Concat(plan.Annotations.Select(x => x.Id.GetIdValue()))
+                .Concat(plan.ElevationMarkers.Select(x => x.GetIdValue()))
+                .Concat(plan.Views.Select(x => x.Id.GetIdValue())).Concat(plan.ViewportCenters.Keys)
+                .Concat(plan.SectionViewElements.Values.Select(x => x.GetIdValue()))
+                .Concat(plan.ViewGraphics.Select(x => x.State.Id.GetIdValue())));
+            foreach (ArvId id in movable) plan.Pins[id] = doc.GetElement(ARV.Common.ElementIds.Create(id)).Pinned;
             if (plan.BlockedLinkGroups.Any())
                 throw new InvalidOperationException("Связь входит в группу: " + string.Join(", ", plan.BlockedLinkGroups.Distinct()) +
                     ". Перенос группы переместил бы связь. Исключите связь из группы перед запуском.");
@@ -227,17 +233,17 @@ namespace Arv.OriginRelocator
             IEnumerable<View> views, RelocationPlan plan, RelocationReport report)
         {
             List<Element> viewers = all.Where(e => !(e is View) && e.Category != null &&
-                e.Category.Id.IntegerValue == (int)BuiltInCategory.OST_Viewers).Where(e =>
+                e.Category.Id.GetIdValue() == (int)BuiltInCategory.OST_Viewers).Where(e =>
                 {
                     Parameter reference = e.get_Parameter(BuiltInParameter.VIEWER_IS_REFERENCE);
                     return reference == null || reference.StorageType != StorageType.Integer || reference.AsInteger() == 0;
                 }).ToList();
             ElementClassFilter viewFilter = new ElementClassFilter(typeof(View));
-            Dictionary<int, IList<ElementId>> dependencies = viewers.ToDictionary(e => e.Id.IntegerValue,
+            Dictionary<ArvId, IList<ElementId>> dependencies = viewers.ToDictionary(e => e.Id.GetIdValue(),
                 e => e.GetDependentElements(viewFilter));
             foreach (ViewSection view in views.OfType<ViewSection>())
             {
-                List<Element> candidates = viewers.Where(e => dependencies[e.Id.IntegerValue].Contains(view.Id)).ToList();
+                List<Element> candidates = viewers.Where(e => dependencies[e.Id.GetIdValue()].Contains(view.Id)).ToList();
                 // The view-name parameter is not localized. Names are never used to skip a view.
                 if (candidates.Count != 1)
                 {
@@ -252,13 +258,13 @@ namespace Arv.OriginRelocator
                 }
                 if (candidates.Count == 1)
                 {
-                    plan.SectionViewElements[view.Id.IntegerValue] = candidates[0].Id;
-                    report.Lines.Add("ОБОЗНАЧЕНИЕ ВИДА: " + view.Id.IntegerValue + " / " + view.Name +
-                        " -> " + candidates[0].Id.IntegerValue);
+                    plan.SectionViewElements[view.Id.GetIdValue()] = candidates[0].Id;
+                    report.Lines.Add("ОБОЗНАЧЕНИЕ ВИДА: " + view.Id.GetIdValue() + " / " + view.Name +
+                        " -> " + candidates[0].Id.GetIdValue());
                 }
                 else
-                    report.Lines.Add("ОБОЗНАЧЕНИЕ ВИДА НЕ ОПРЕДЕЛЕНО: " + view.Id.IntegerValue + " / " + view.Name +
-                        " / кандидаты: " + string.Join(", ", candidates.Select(e => e.Id.IntegerValue)));
+                    report.Lines.Add("ОБОЗНАЧЕНИЕ ВИДА НЕ ОПРЕДЕЛЕНО: " + view.Id.GetIdValue() + " / " + view.Name +
+                        " / кандидаты: " + string.Join(", ", candidates.Select(e => e.Id.GetIdValue())));
             }
         }
 
@@ -266,32 +272,32 @@ namespace Arv.OriginRelocator
         private static void CollectViewGraphics(Document doc, IList<Element> all, IList<View> views,
             RelocationPlan plan, RelocationReport report)
         {
-            HashSet<int> allowed = new HashSet<int>(all.Select(e => e.Id.IntegerValue));
-            HashSet<int> canonical = new HashSet<int>(plan.SectionViewElements.Values.Select(id => id.IntegerValue));
-            HashSet<int> references = new HashSet<int>();
+            HashSet<ArvId> allowed = new HashSet<ArvId>(all.Select(e => e.Id.GetIdValue()));
+            HashSet<ArvId> canonical = new HashSet<ArvId>(plan.SectionViewElements.Values.Select(id => id.GetIdValue()));
+            HashSet<ArvId> references = new HashSet<ArvId>();
             foreach (View owner in views)
             {
                 foreach (ElementId id in owner.GetReferenceSections().Concat(owner.GetReferenceCallouts()).Concat(owner.GetReferenceElevations()))
                 {
-                    if (!allowed.Contains(id.IntegerValue)) continue;
+                    if (!allowed.Contains(id.GetIdValue())) continue;
                     Element element = doc.GetElement(id);
                     View actualOwner = doc.GetElement(element.OwnerViewId) as View;
                     View host = actualOwner != null && IsModelView(actualOwner) ? actualOwner : owner;
-                    if (!references.Add(id.IntegerValue)) continue;
+                    if (!references.Add(id.GetIdValue())) continue;
                     ViewGraphicState state = new ViewGraphicState(element, host, true);
                     plan.ViewGraphics.Add(state);
-                    report.Lines.Add("ОПОРНОЕ ОБОЗНАЧЕНИЕ: " + id.IntegerValue + " / родитель " + host.Id.IntegerValue +
-                        " / целевой вид " + state.ReferencedView.IntegerValue);
+                    report.Lines.Add("ОПОРНОЕ ОБОЗНАЧЕНИЕ: " + id.GetIdValue() + " / родитель " + host.Id.GetIdValue() +
+                        " / целевой вид " + state.ReferencedView.GetIdValue());
                 }
                 using (FilteredElementCollector visible = new FilteredElementCollector(doc, owner.Id))
                 {
                     foreach (ElementId id in visible.OfCategory(BuiltInCategory.OST_Viewers).ToElementIds())
                     {
-                        if (!allowed.Contains(id.IntegerValue) || !canonical.Contains(id.IntegerValue)) continue;
+                        if (!allowed.Contains(id.GetIdValue()) || !canonical.Contains(id.GetIdValue())) continue;
                         Element element = doc.GetElement(id);
                         ViewGraphicState state = new ViewGraphicState(element, owner, false);
                         plan.ViewGraphics.Add(state);
-                        report.Lines.Add("ГРАФИКА РАЗРЕЗА: " + id.IntegerValue + " / родитель " + owner.Id.IntegerValue);
+                        report.Lines.Add("ГРАФИКА РАЗРЕЗА: " + id.GetIdValue() + " / родитель " + owner.Id.GetIdValue());
                     }
                 }
             }
@@ -327,17 +333,17 @@ namespace Arv.OriginRelocator
         private static string DescribeOriginal(Element e, Workset workset)
         {
             string category = e.Category == null ? "(нет)" : e.Category.Name + " / " +
-                e.Category.Id.IntegerValue + " / " + e.Category.CategoryType;
+                e.Category.Id.GetIdValue() + " / " + e.Category.CategoryType;
             return RelocationReport.Describe(e) + "; категория " + category +
                 "; рабочий набор " + (workset == null ? "(нет)" : workset.Name + " / " + workset.Kind) +
-                "; вид " + e.OwnerViewId.IntegerValue + "; группа " + e.GroupId.IntegerValue +
-                "; тип " + e.GetTypeId().IntegerValue;
+                "; вид " + e.OwnerViewId.GetIdValue() + "; группа " + e.GroupId.GetIdValue() +
+                "; тип " + e.GetTypeId().GetIdValue();
         }
 
         internal static bool IsDetailGroup(Element e)
         {
             return e is Group && e.Category != null &&
-                e.Category.Id.IntegerValue == (int)BuiltInCategory.OST_IOSDetailGroups;
+                e.Category.Id.GetIdValue() == (int)BuiltInCategory.OST_IOSDetailGroups;
         }
 
         internal static ElementId AnnotationOwner(Element e)
@@ -366,12 +372,12 @@ namespace Arv.OriginRelocator
         internal static bool IsTestProjectDatum(Element e)
         {
             return e is ReferencePlane || e is Grid || e is MultiSegmentGrid ||
-                (e.Category != null && e.Category.Id.IntegerValue == (int)BuiltInCategory.OST_VolumeOfInterest);
+                (e.Category != null && e.Category.Id.GetIdValue() == (int)BuiltInCategory.OST_VolumeOfInterest);
         }
 
         // Document/view definitions can have Model or Annotation categories and an OwnerViewId,
         // but they are settings rather than geometry that can be translated.
-        private static readonly HashSet<int> SunGraphicCategories = new HashSet<int>
+        private static readonly HashSet<ArvId> SunGraphicCategories = new HashSet<ArvId>
         {
             (int)BuiltInCategory.OST_SunStudy, (int)BuiltInCategory.OST_Sun,
             (int)BuiltInCategory.OST_SunPath1, (int)BuiltInCategory.OST_SunPath2,
@@ -386,7 +392,7 @@ namespace Arv.OriginRelocator
         {
             // Native sun-path elements use the generic Element class; identify their category.
             for (Category category = e.Category; category != null; category = category.Parent)
-                if (SunGraphicCategories.Contains(category.Id.IntegerValue)) return true;
+                if (SunGraphicCategories.Contains(category.Id.GetIdValue())) return true;
             return false;
         }
 
@@ -396,15 +402,15 @@ namespace Arv.OriginRelocator
                 e is Material || e is ViewSheetSet || e is ElementType;
         }
 
-        internal static bool CandidateModel(Element e, HashSet<int> excluded)
+        internal static bool CandidateModel(Element e, HashSet<ArvId> excluded)
         {
             if (IsDetailGroup(e) || IsNonGeometricDefinition(e) || IsStationaryElement(e) || e.ViewSpecific || e is View || e is Level || e is SketchPlane || e is Sketch ||
-                e is ElevationMarker || e is CurtainGridLine || excluded.Contains(e.Id.IntegerValue)) return false;
+                e is ElevationMarker || e is CurtainGridLine || excluded.Contains(e.Id.GetIdValue())) return false;
             if (e is Group || e is AssemblyInstance || e is Grid || e is MultiSegmentGrid ||
                 e is ReferencePlane || e is Stairs || e is MultistoryStairs) return true;
             if (e.Category == null || e.Category.CategoryType != CategoryType.Model ||
-                e.Category.Id.IntegerValue == (int)BuiltInCategory.OST_Cameras) return false;
-            string category = Enum.GetName(typeof(BuiltInCategory), e.Category.Id.IntegerValue) ?? "";
+                e.Category.Id.GetIdValue() == (int)BuiltInCategory.OST_Cameras) return false;
+            string category = Enum.GetName(typeof(BuiltInCategory), e.Category.Id.GetIdValue()) ?? "";
             if (category.StartsWith("OST_IOS") || category.Contains("Analytical") || category.Contains("Analytic") ||
                 category.Contains("Sketch") || category == "OST_Views" || category == "OST_Viewers") return false;
             // System definitions and containers without geometry are rejected by ElementState.Capture.
@@ -418,7 +424,7 @@ namespace Arv.OriginRelocator
             if (e is Group) return IsDetailGroup(e);
             if (IsNonGeometricDefinition(e) || e is View || e is Viewport || e is SketchPlane || e is Sketch || e is ElevationMarker) return false;
             if (e.Category == null) return e is Group;
-            string cat = Enum.GetName(typeof(BuiltInCategory), e.Category.Id.IntegerValue) ?? "";
+            string cat = Enum.GetName(typeof(BuiltInCategory), e.Category.Id.GetIdValue()) ?? "";
             if (cat == "OST_Viewers" || cat == "OST_ReferenceViewer" || cat == "OST_Callouts" ||
                 cat == "OST_Cameras" || cat == "OST_Views" || cat == "OST_Levels" || cat == "OST_Grids" ||
                 cat.StartsWith("OST_IOS") || cat.Contains("Sketch")) return false;
@@ -429,12 +435,12 @@ namespace Arv.OriginRelocator
         {
             if (child == null || parent == null || child == ElementId.InvalidElementId ||
                 parent == ElementId.InvalidElementId || child == parent) return;
-            if (!Parent.ContainsKey(child.IntegerValue)) Parent.Add(child.IntegerValue, parent.IntegerValue);
+            if (!Parent.ContainsKey(child.GetIdValue())) Parent.Add(child.GetIdValue(), parent.GetIdValue());
         }
-        public IEnumerable<int> Ancestors(int id)
+        public IEnumerable<ArvId> Ancestors(ArvId id)
         {
-            HashSet<int> seen = new HashSet<int> { id };
-            int parent;
+            HashSet<ArvId> seen = new HashSet<ArvId> { id };
+            ArvId parent;
             while (Parent.TryGetValue(id, out parent))
             {
                 if (!seen.Add(parent)) throw new InvalidOperationException("Циклическая зависимость элементов: " + parent);

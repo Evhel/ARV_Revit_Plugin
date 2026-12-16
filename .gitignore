@@ -13,3 +13,5 @@ artifacts/
 .env.*
 !dist/Revit2022/ARV/*.dll
 !dist/*.zip
+
+!dist/Revit2024/ARV/*.dll

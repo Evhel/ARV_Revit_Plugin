@@ -1,4 +1,9 @@
-﻿using System;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -10,7 +15,7 @@ namespace ARV.ElementViews
     [DataContract]
     public sealed class SavedChoice
     {
-        [DataMember] public int Id;
+        [DataMember] public ArvId Id;
         [DataMember] public string Name;
         [DataMember] public string Key;
         public static SavedChoice From(Choice c)=>c==null?null:new SavedChoice{Id=c.Id,Name=c.Name,Key=c.Key};
@@ -42,11 +47,12 @@ namespace ARV.ElementViews
         [DataMember] public SavedChoice Source,ViewParameter;
         [DataMember] public bool Copy=true;
         [DataMember] public string FilterName,OperatorKey;
+        [DataMember] public string Down="0";
     }
     [DataContract]
     public sealed class UserSettings
     {
-        [DataMember] public int Version=5;
+        [DataMember] public int Version=6;
         [DataMember] public List<SavedScheduleRow> Schedules;
         [DataMember] public int[] ScheduleCells;
         [DataMember] public string ScheduleGap="10";
@@ -73,7 +79,7 @@ namespace ARV.ElementViews
             if(info.Length>1024*1024) throw new InvalidDataException("Файл настроек слишком большой.");
             UserSettings settings;
             using(var stream=info.OpenRead()) settings=(UserSettings)new DataContractJsonSerializer(typeof(UserSettings)).ReadObject(stream);
-            if(settings==null || (settings.Version<1 || settings.Version>5) || settings.Rows==null || settings.Rows.Count!=7 || settings.Rows.Any(row=>row==null) || settings.Rows.Select(row=>row.Label).Distinct().Count()!=7)
+            if(settings==null || (settings.Version<1 || settings.Version>6) || settings.Rows==null || settings.Rows.Count!=7 || settings.Rows.Any(row=>row==null) || settings.Rows.Select(row=>row.Label).Distinct().Count()!=7)
                 throw new InvalidDataException("Неподдерживаемый или неполный файл настроек.");
             return settings;
         }

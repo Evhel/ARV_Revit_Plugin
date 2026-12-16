@@ -171,7 +171,7 @@ foreach ($case in $cases) {
     $window.Close()
 }
 
-foreach($dpi in @(96,120,144,192)) {Render-Content $elementDialog 1180 670 $dpi (Join-Path $out ('ElementViews-compiled-'+$dpi+'.png'))}
+foreach($dpi in @(96,120,144,192)) {Render-Content $elementDialog 1120 580 $dpi (Join-Path $out ('ElementViews-compiled-'+$dpi+'.png'))}
 # The public form reader must preserve the actual per-row IDs.
 function Find-VisualCombos($node) {
  if($node -is [Windows.Controls.ComboBox]) {Write-Output $node}
@@ -288,9 +288,9 @@ if($elementDialog.FindName('ParameterComboBox').SelectedItem -or $elementDialog.
 $elementDialog.ApplySettings($loaded)
 $elementDialog.FindName('CreateSheetCheckBox').IsChecked=$true
 $layoutGrid.Children[0].Text='1';$layoutGrid.Children[1].Text='7';$layoutGrid.Children[2].Text='';$layoutGrid.Children[3].Text='4'
-$elementDialog.FindName('BodyScroll').ScrollToBottom()
+if($elementDialog.ResizeMode -ne 'NoResize' -or $null -ne $elementDialog.FindName('BodyScroll')){throw 'Element view form must have a fixed non-scrolling body'}
 $elementDialog.FindName('SettingsTabs').SelectedItem=$elementDialog.FindName('SheetsTab')
-foreach($dpi in @(96,120,144,192)){Render-Content $elementDialog 1180 670 $dpi (Join-Path $out ('ElementViews-sheets-'+$dpi+'.png'))}
+foreach($dpi in @(96,120,144,192)){Render-Content $elementDialog 1120 580 $dpi (Join-Path $out ('ElementViews-sheets-'+$dpi+'.png'))}
 $elementDialog.FindName('ParameterComboBox').SelectedIndex=0
 $elementDialog.GetType().GetMethod('Ok_Click',[Reflection.BindingFlags]'NonPublic,Instance').Invoke($elementDialog,@($null,[Windows.RoutedEventArgs]::new()))
 if ($elementDialog.FindName('ValidationMessage').Text -notmatch 'параметр') {throw 'Unique filter without parameter must fail inline'}
@@ -302,14 +302,15 @@ $elementDialog.FindName('ParameterComboBox').SelectedIndex=1;$elementDialog.Find
 $elementDialog.ScheduleRows[0].Source=$scheduleInfo;$elementDialog.ScheduleRows[0].Filter=$scheduleInfo.Filters[2];$elementDialog.ScheduleRows[0].OperatorKey='Contains';$elementDialog.ScheduleRows[0].ViewParameter=$scheduleInfo.Parameters[1]
 $elementDialog.ScheduleRows[1].Source=$secondSchedule;$elementDialog.ScheduleRows[1].Copy=$false
 $elementDialog.GetType().GetMethod('FillScheduleLayout_Click',[Reflection.BindingFlags]'NonPublic,Instance').Invoke($elementDialog,@($null,[Windows.RoutedEventArgs]::new()))
+$elementDialog.ScheduleRows[0].DownText='12,5';$elementDialog.ScheduleRows[1].DownText='7'
 $built=$elementDialog.BuildOptions()
+if($built.Schedules[0].DownMm -ne 12.5 -or $built.Schedules[1].DownMm -ne 7){throw 'Individual offsets must reach requests for copied and reused schedules'}
 if($built.Schedules.Count -ne 2 -or $built.Schedules[0].FilterIndex -ne 2 -or $built.Schedules[0].FilterName -cne $filterNames[2] -or $built.Schedules[0].OperatorKey -cne 'Contains' -or $built.Schedules[0].ViewParameterId -ne 101){throw 'Schedule filter/view parameter settings lost'}
 if($built.Schedules[1].Copy -or $built.Schedules[1].FilterIndex -ne -1 -or $built.Schedules[1].ViewParameterId -ne -1 -or $elementDialog.ScheduleRows[1].CanEdit){throw 'Reuse must not change source schedule'}
 if($built.ScheduleCells[1] -ne 1 -or $built.ScheduleCells[3] -ne 2){throw 'Default schedules must stack downward from right corner'}
 $elementDialog.GetType().GetMethod('RefreshPreview',[Reflection.BindingFlags]'NonPublic,Instance').Invoke($elementDialog,@())
 $elementDialog.FindName('SettingsTabs').SelectedItem=$elementDialog.FindName('SchedulesTab')
-$elementDialog.FindName('BodyScroll').ScrollToTop()
-foreach($dpi in @(96,120,144,192)){Render-Content $elementDialog 1180 670 $dpi (Join-Path $out ('ElementViews-schedules-'+$dpi+'.png'))}
+foreach($dpi in @(96,120,144,192)){Render-Content $elementDialog 1120 580 $dpi (Join-Path $out ('ElementViews-schedules-'+$dpi+'.png'))}
 $scheduleCombos=@(Find-VisualCombos ($elementDialog.FindName('SchedulesGrid')))
 $sourceCombo=@($scheduleCombos | Where-Object {$_.DataContext -eq $elementDialog.ScheduleRows[0] -and $_.IsEditable})[0]
 if(-not $sourceCombo){throw 'Editable schedule selector missing'}
@@ -351,7 +352,7 @@ foreach($tab in @($elementDialog.FindName('SchedulesTab'),$elementDialog.FindNam
 }
 $elementDialog.ScheduleRows[2].Source=$thirdSchedule
 $elementDialog.FindName('SettingsTabs').SelectedItem=$elementDialog.FindName('SchedulesTab')
-foreach($dpi in @(96,120,144,192)){Render-Content $elementDialog 1180 670 $dpi (Join-Path $out ('ElementViews-schedules-'+$dpi+'.png'))}
+foreach($dpi in @(96,120,144,192)){Render-Content $elementDialog 1120 580 $dpi (Join-Path $out ('ElementViews-schedules-'+$dpi+'.png'))}
 $elementDialog.ScheduleRows[2].Source=$null
 if($elementDialog.FindName('SectionTypeComboBox').Width -ne 255){throw 'Section type selector must be 1.5 times wider'}
 $disabled=@($scheduleCombos | Where-Object {$_.DataContext -eq $elementDialog.ScheduleRows[1] -and -not $_.IsEditable -and $_.IsEnabled})
@@ -391,7 +392,7 @@ if($elementDialog.ScheduleRows[0].FilterValue -cne 'Не требуется'){th
 $elementDialog.ScheduleRows[0].OperatorKey='Contains'
 $grid=$elementDialog.FindName('ScheduleLayoutGrid');$grid.Children[0].Text='2';$grid.Children[1].Text='1';$grid.Children[3].Text=''
 $elementDialog.FindName('SettingsTabs').SelectedItem=$elementDialog.FindName('SheetsTab')
-foreach($dpi in @(96,120,144,192)){Render-Content $elementDialog 1180 670 $dpi (Join-Path $out ('ElementViews-sheets-'+$dpi+'.png'))}
+foreach($dpi in @(96,120,144,192)){Render-Content $elementDialog 1120 580 $dpi (Join-Path $out ('ElementViews-sheets-'+$dpi+'.png'))}
 $grid.Children[3].Text='1';$badGrid=$false;try{$null=$elementDialog.BuildOptions()}catch{$badGrid=$true}
 if(-not $badGrid){throw 'Duplicate schedule layout number accepted'}
 $grid.Children[3].Text=''
@@ -442,12 +443,25 @@ $sheetType = $viewType.Assembly.GetType('Autodesk.Revit.DB.ViewSheet')
 $viewsList = [Activator]::CreateInstance([Collections.Generic.List``1].MakeGenericType($viewType))
 $sheetsList = [Activator]::CreateInstance([Collections.Generic.List``1].MakeGenericType($sheetType))
 $copyType = $assemblies['CopyViewsWithRename'].GetType('CopyViewsWithRename.CopyViewsWindow')
-$copyArgs = New-Object object[] 1; $copyArgs[0] = $viewsList; $copy = $copyType.GetConstructors()[0].Invoke($copyArgs)
+$copyArgs = New-Object object[] 2; $copyArgs[0] = $viewsList; $copyArgs[1] = $null; $copy = $copyType.GetConstructors()[0].Invoke($copyArgs)
 $copy.FindName('UseReplaceCheckBox').IsChecked = $true
 if (-not $copy.FindName('ReplacePanel').IsEnabled -or $copy.FindName('PreviewListBox').Visibility -ne 'Visible') {throw 'Copy replacement UI regression'}
 $copy.FindName('CopiesTextBox').Text = '0'
 $copyType.GetMethod('OkButton_Click',[Reflection.BindingFlags]'NonPublic,Instance').Invoke($copy,@($null,[Windows.RoutedEventArgs]::new()))
 if ($copy.FindName('ValidationMessage').Visibility -ne 'Visible') {throw 'Copy validation regression'}
+$copy.Close()
+$choiceType=$assemblies['CopyViewsWithRename'].GetType('CopyViewsWithRename.CopyTemplateChoice')
+$choices=[Activator]::CreateInstance([Collections.Generic.List``1].MakeGenericType($choiceType))
+$choice=[Activator]::CreateInstance($choiceType);$choice.Name='КЖ — Армирование';$choices.Add($choice)
+$copyArgs[1]=$choices;$copy=$copyType.GetConstructors()[0].Invoke($copyArgs)
+if(-not $copy.FindName('ApplyTemplateCheckBox').IsEnabled -or $copy.FindName('TemplateComboBox').IsEnabled){throw 'Template must be optional'}
+$copy.FindName('ApplyTemplateCheckBox').IsChecked=$true
+if(-not $copy.FindName('TemplateComboBox').IsEnabled){throw 'Checked template must enable selector'}
+$copy.FindName('DuplicateAsDependentRadioButton').IsChecked=$true
+if($copy.FindName('TemplateComboBox').IsEnabled -or $copy.FindName('ApplyTemplateCheckBox').IsEnabled){throw 'Dependent copies must inherit primary template'}
+$copy.FindName('DuplicateWithDetailingRadioButton').IsChecked=$true
+if(-not $copy.FindName('TemplateComboBox').IsEnabled){throw 'Independent copies must restore template choice'}
+Render-Content $copy 744 480 96 (Join-Path $out 'CopyViews-template-96.png')
 $copy.Close()
 $placeType = $assemblies['PlaceViewsOnSheet'].GetType('PlaceViewsOnSheet.MainWindow')
 $placeArgs = New-Object object[] 2; $placeArgs[0] = $viewsList; $placeArgs[1] = $sheetsList; $place = $placeType.GetConstructors()[0].Invoke($placeArgs)

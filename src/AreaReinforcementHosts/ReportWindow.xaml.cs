@@ -14,11 +14,11 @@ namespace ARV.AreaReinforcementHosts
             var skipped = results.Where(r => r.Status == "Пропущено").ToList();
             SummaryText.Text = "Изменено: " + results.Count(r => r.Status == "Изменено") +
                 ". Пропущено: " + skipped.Count + ".";
-            ResultsGrid.ItemsSource = skipped;
+            ResultsGrid.ItemsSource = skipped;ResultsGrid.RowHeight=double.NaN;ARV.Common.UiSupport.LimitList(ResultsGrid,BodyPanel,80);
             if (skipped.Count == 0)
             {
                 Width = 620;
-                Height = 300;
+                Height = 260;
                 ResultsGrid.Visibility = Visibility.Collapsed;
                 ConsequenceText.Text = "Пропущенных элементов нет. ID изменились; старые марки и размеры могут потерять связь.";
             }
@@ -26,7 +26,7 @@ namespace ARV.AreaReinforcementHosts
             {
                 SummaryText.Visibility = results.Count == 1 ? Visibility.Collapsed : Visibility.Visible;
                 Width = 620;
-                Height = results.Count == 1 ? 380 : 420;
+                Height = 340;
                 ResultsGrid.Visibility = Visibility.Collapsed;
                 SingleResult.Visibility = Visibility.Visible;
                 var result = skipped[0];
@@ -37,8 +37,8 @@ namespace ARV.AreaReinforcementHosts
             }
             else
             {
-                ResultsGrid.Height = System.Math.Min(320, 38 + 32 * System.Math.Max(1, skipped.Count));
-                Height = System.Math.Min(600, 280 + ResultsGrid.Height);
+                ResultsGrid.Height = System.Math.Min(260, 28 + 28 * System.Math.Max(1, skipped.Count));
+                Height = System.Math.Min(520, 240 + ResultsGrid.Height);
             }
         }
         private void Close_Click(object sender, RoutedEventArgs e) { Close(); }

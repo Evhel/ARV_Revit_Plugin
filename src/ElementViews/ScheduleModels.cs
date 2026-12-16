@@ -1,4 +1,9 @@
-﻿using System;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -16,7 +21,7 @@ namespace ARV.ElementViews
     }
     public sealed class ScheduleInfo
     {
-        public int Id {get;set;}
+        public ArvId Id {get;set;}
         public string Name {get;set;}
         public bool CanCopy {get;set;}
         public List<ScheduleFilterChoice> Filters {get;set;}=new List<ScheduleFilterChoice>();
@@ -29,7 +34,8 @@ namespace ARV.ElementViews
         private bool copy=true;
         private ScheduleFilterChoice filter;
         private Choice viewParameter;
-        private string operatorKey,token="Пм-1";
+        private string operatorKey,token="Пм-1",down="0";
+        public string DownText {get=>down;set{if(down==value)return;down=value;Changed(nameof(DownText));}}
         public ScheduleFilterChoice KeepFilters {get;}=new ScheduleFilterChoice{Index=-1,Name="Не менять фильтр"};
         public int Number {get;set;}
         public List<ScheduleInfo> AllSchedules {get;set;}
@@ -83,8 +89,9 @@ namespace ARV.ElementViews
     }
     public sealed class ScheduleRequest
     {
-        public int Number,SourceId,FilterIndex=-1,ViewParameterId=-1;
+        public int Number,FilterIndex=-1; public ArvId SourceId,ViewParameterId=-1;
         public string SourceName,FilterName,OperatorKey,ViewParameterName,ValueKind;
         public bool Copy;
+        public double DownMm;
     }
 }

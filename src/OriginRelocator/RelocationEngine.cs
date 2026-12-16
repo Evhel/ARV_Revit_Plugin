@@ -1,4 +1,10 @@
-﻿using System;
+using ARV.Common;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -25,9 +31,9 @@ namespace Arv.OriginRelocator
                 {
                     bool modelKept = RunTransaction(doc, "Перенос модели", report, plan, () =>
                     {
-                        foreach (KeyValuePair<int, bool> pin in plan.Pins.Where(x => x.Value))
-                            TryElement(doc, report, new ElementId(pin.Key), "Снятие закрепления", () =>
-                            { if (!plan.Ancestors(pin.Key).Any(id => doc.GetElement(new ElementId(id)) is Group)) doc.GetElement(new ElementId(pin.Key)).Pinned = false; });
+                        foreach (KeyValuePair<ArvId, bool> pin in plan.Pins.Where(x => x.Value))
+                            TryElement(doc, report, ARV.Common.ElementIds.Create(pin.Key), "Снятие закрепления", () =>
+                            { if (!plan.Ancestors(pin.Key).Any(id => doc.GetElement(ARV.Common.ElementIds.Create(id)) is Group)) doc.GetElement(ARV.Common.ElementIds.Create(pin.Key)).Pinned = false; });
                         MoveBestEffort(doc, plan.ModelRoots, delta, "Модель", report);
                         doc.Regenerate();
                         // Work-plane-based instances can inherit only the normal component from the moved plane.
@@ -43,11 +49,11 @@ namespace Arv.OriginRelocator
                     if (!modelKept)
                     {
                         foreach (var root in plan.ModelRoots.ToList())
-                            RunTransaction(doc, "Перенос модели / " + root.IntegerValue, report, plan, () =>
+                            RunTransaction(doc, "Перенос модели / " + root.GetIdValue(), report, plan, () =>
                             {
-                                foreach (var pin in plan.Pins.Where(p => p.Value && (p.Key == root.IntegerValue || plan.Ancestors(p.Key).Contains(root.IntegerValue))))
-                                    TryElement(doc, report, new ElementId(pin.Key), "Снятие закрепления", () =>
-                                    { if (!plan.Ancestors(pin.Key).Any(id => doc.GetElement(new ElementId(id)) is Group)) doc.GetElement(new ElementId(pin.Key)).Pinned = false; });
+                                foreach (var pin in plan.Pins.Where(p => p.Value && (p.Key == root.GetIdValue() || plan.Ancestors(p.Key).Contains(root.GetIdValue()))))
+                                    TryElement(doc, report, ARV.Common.ElementIds.Create(pin.Key), "Снятие закрепления", () =>
+                                    { if (!plan.Ancestors(pin.Key).Any(id => doc.GetElement(ARV.Common.ElementIds.Create(id)) is Group)) doc.GetElement(ARV.Common.ElementIds.Create(pin.Key)).Pinned = false; });
                                 Move(doc, new[] {root}, delta, "Модель", report);
                                 doc.Regenerate();
                             });
@@ -66,7 +72,7 @@ namespace Arv.OriginRelocator
                                 // Markers are not model roots; move only if a model parent has not moved them.
                                 // An explicit before snapshot is supplied by the plan.
                                 ElementState original;
-                                if (plan.MarkerStates.TryGetValue(id.IntegerValue, out original))
+                                if (plan.MarkerStates.TryGetValue(id.GetIdValue(), out original))
                                 {
                                     XYZ residual = original.Residual(doc, delta, false);
                                     if (residual.GetLength() > Tolerance) Move(doc, new[] { id }, residual, "Обозначение фасада", report);
@@ -84,29 +90,29 @@ namespace Arv.OriginRelocator
                                 XYZ residual = state.Center + delta - ViewState.GetCenter(view);
                                 double normalError = (state.Origin + delta - view.Origin).DotProduct(state.Direction);
                                 if (section != null && (Math.Abs(normalError) > Tolerance ||
-                                    (plan.SectionViewElements.ContainsKey(view.Id.IntegerValue) && new XYZ(residual.X, residual.Y, 0).GetLength() > Tolerance)))
+                                    (plan.SectionViewElements.ContainsKey(view.Id.GetIdValue()) && new XYZ(residual.X, residual.Y, 0).GetLength() > Tolerance)))
                                 {
                                     ElementId viewElementId;
-                                    if (!plan.SectionViewElements.TryGetValue(view.Id.IntegerValue, out viewElementId))
+                                    if (!plan.SectionViewElements.TryGetValue(view.Id.GetIdValue(), out viewElementId))
                                     {
                                         ElementId primary = view.GetPrimaryViewId();
                                         if (primary == ElementId.InvalidElementId ||
-                                            !plan.SectionViewElements.TryGetValue(primary.IntegerValue, out viewElementId))
+                                            !plan.SectionViewElements.TryGetValue(primary.GetIdValue(), out viewElementId))
                                             throw new InvalidOperationException("Не найдено однозначное обозначение вида: " + view.Name +
-                                                " (" + view.Id.IntegerValue + "). Подробности в отчёте.");
+                                                " (" + view.Id.GetIdValue() + "). Подробности в отчёте.");
                                     }
                                     // Translate the entire section marker, including its manually adjusted line extents.
                                     // Dependent views without their own marker inherit only the parent's plane correction.
                                     XYZ planeMove = SectionMarkerTranslation(residual, state.Direction, normalError,
-                                        plan.SectionViewElements.ContainsKey(view.Id.IntegerValue));
+                                        plan.SectionViewElements.ContainsKey(view.Id.GetIdValue()));
                                     Move(doc, new[] { viewElementId }, planeMove, "Плоскость вида " + view.Name, report);
                                     doc.Regenerate();
 #if SECTION_PROBE
-                                    SectionProbeTrace.Record(doc, plan, delta, report, "AFTER_SECTION_MARKER " + view.Id.IntegerValue, view.Id.IntegerValue);
+                                    SectionProbeTrace.Record(doc, plan, delta, report, "AFTER_SECTION_MARKER " + view.Id.GetIdValue(), view.Id.GetIdValue());
 #endif
                                     normalError = (state.Origin + delta - view.Origin).DotProduct(state.Direction);
                                     if (Math.Abs(normalError) > Tolerance)
-                                        report.AddIssue(state.Id, "Плоскость вида", "Расхождение " + (normalError * 304.8).ToString("F3") + " мм; обозначение " + viewElementId.IntegerValue);
+                                        report.AddIssue(state.Id, "Плоскость вида", "Расхождение " + (normalError * 304.8).ToString("F3") + " мм; обозначение " + viewElementId.GetIdValue());
                                     residual = state.Center + delta - ViewState.GetCenter(view);
                                 }
                                 XYZ inPlane = ElementState.Project(residual, view.ViewDirection);
@@ -116,7 +122,7 @@ namespace Arv.OriginRelocator
                                     doc.Regenerate();
                                 }
 #if SECTION_PROBE
-                                SectionProbeTrace.Record(doc, plan, delta, report, "AFTER_VIEW " + view.Id.IntegerValue, view.Id.IntegerValue);
+                                SectionProbeTrace.Record(doc, plan, delta, report, "AFTER_VIEW " + view.Id.GetIdValue(), view.Id.GetIdValue());
 #endif
                                 Check(report, state.Id, "Проверка вида", () => VerifyView(view, state, delta));
 
@@ -127,7 +133,7 @@ namespace Arv.OriginRelocator
                             TryElement(doc, report, id, "Секущая рамка 3D", () =>
                             {
                                 View3D view = (View3D)doc.GetElement(id);
-                                BoundingBoxXYZ old = plan.BoxesBefore[id.IntegerValue];
+                                BoundingBoxXYZ old = plan.BoxesBefore[id.GetIdValue()];
                                 BoundingBoxXYZ box = new BoundingBoxXYZ();
                                 box.Min = old.Min; box.Max = old.Max;
                                 box.Transform = Transform.CreateTranslation(delta).Multiply(old.Transform);
@@ -155,10 +161,10 @@ namespace Arv.OriginRelocator
 
                             });
                         }
-                        HashSet<int> annotationIds = new HashSet<int>(plan.Annotations.Select(s => s.Id.IntegerValue));
+                        HashSet<ArvId> annotationIds = new HashSet<ArvId>(plan.Annotations.Select(s => s.Id.GetIdValue()));
                         List<ElementState> roots = plan.Annotations
-                            .Where(s => !plan.Ancestors(s.Id.IntegerValue).Any(id =>
-                                annotationIds.Contains(id) || plan.Models.Any(m => m.Id.IntegerValue == id)))
+                            .Where(s => !plan.Ancestors(s.Id.GetIdValue()).Any(id =>
+                                annotationIds.Contains(id) || plan.Models.Any(m => m.Id.GetIdValue() == id)))
                             .OrderBy(s => doc.GetElement(s.Id) is Dimension ? 1 : 0).ToList();
                         roots = roots.Where(root => Check(report, root.Id, "Корни оформления", () =>
                         {
@@ -166,11 +172,11 @@ namespace Arv.OriginRelocator
                             Group parent = doc.GetElement(e.GroupId) as Group;
                             if (RelocationPlan.IsDetailGroup(parent))
                                 throw new InvalidOperationException("Нельзя перемещать член группы оформления отдельно: " +
-                                    RelocationReport.Describe(e) + "; группа " + parent.Id.IntegerValue);
+                                    RelocationReport.Describe(e) + "; группа " + parent.Id.GetIdValue());
 
                         })).ToList();
                         // Group by view and residual to preserve constraints during the move.
-                        foreach (IGrouping<int, ElementState> viewGroup in roots.GroupBy(s => s.ViewId.IntegerValue))
+                        foreach (IGrouping<int, ElementState> viewGroup in roots.GroupBy(s => s.ViewId.GetIdValue()))
                         {
                             var pending = viewGroup.ToList();
                             while (pending.Count > 0)
@@ -203,7 +209,7 @@ namespace Arv.OriginRelocator
                             TryElement(doc, report, s.Id, "Тексты и выноски", () =>
                             {
                                 // Do not directly edit group members. Validate that the group brought them along.
-                                if (!plan.Ancestors(s.Id.IntegerValue).Any(annotationIds.Contains))
+                                if (!plan.Ancestors(s.Id.GetIdValue()).Any(annotationIds.Contains))
                                     s.RestoreHandles(doc, delta);
 
                             });
@@ -217,11 +223,11 @@ namespace Arv.OriginRelocator
                         foreach (ViewGraphicState graphic in plan.ViewGraphics) Check(report, graphic.State.Id, "Проверка обозначения", () => graphic.Verify(doc, delta));
 
 
-                        foreach (KeyValuePair<int, bool> pin in plan.Pins)
+                        foreach (KeyValuePair<ArvId, bool> pin in plan.Pins)
                         {
-                            TryElement(doc, report, new ElementId(pin.Key), "Восстановление закрепления", () =>
+                            TryElement(doc, report, ARV.Common.ElementIds.Create(pin.Key), "Восстановление закрепления", () =>
                             {
-                                Element e = doc.GetElement(new ElementId(pin.Key));
+                                Element e = doc.GetElement(ARV.Common.ElementIds.Create(pin.Key));
                                 if (e == null) throw new InvalidOperationException("Исчез закреплённый элемент " + pin.Key);
                                 if (!plan.ViewportCenters.ContainsKey(pin.Key) && e.Pinned != pin.Value) e.Pinned = pin.Value;
 
@@ -263,7 +269,7 @@ namespace Arv.OriginRelocator
 
         private static void CorrectModelRemainders(Document doc, RelocationPlan plan, XYZ delta, RelocationReport report)
         {
-            foreach (ElementState s in plan.Models.OrderBy(x => plan.Ancestors(x.Id.IntegerValue).Count()))
+            foreach (ElementState s in plan.Models.OrderBy(x => plan.Ancestors(x.Id.GetIdValue()).Count()))
                         {
                 TryElement(doc, report, s.Id, "Остаток переноса модели", () =>
                 {
@@ -288,17 +294,17 @@ namespace Arv.OriginRelocator
         }
 
         internal static List<ElementId> CollectAnnotationMoveRoots(Document doc, ICollection<ElementId> roots,
-            HashSet<int> allowedProjectIds)
+            HashSet<ArvId> allowedProjectIds)
         {
             List<ElementId> result = new List<ElementId>();
-            HashSet<int> seen = new HashSet<int>();
+            HashSet<ArvId> seen = new HashSet<ArvId>();
             foreach (ElementId id in roots)
             {
-                if (!seen.Add(id.IntegerValue)) continue;
-                if (!allowedProjectIds.Contains(id.IntegerValue))
-                    throw new InvalidOperationException("Корень оформления исключён из исходного набора: " + id.IntegerValue);
+                if (!seen.Add(id.GetIdValue())) continue;
+                if (!allowedProjectIds.Contains(id.GetIdValue()))
+                    throw new InvalidOperationException("Корень оформления исключён из исходного набора: " + id.GetIdValue());
                 if (doc.GetElement(id) == null)
-                    throw new InvalidOperationException("Исчез корень оформления " + id.IntegerValue);
+                    throw new InvalidOperationException("Исчез корень оформления " + id.GetIdValue());
                 // Only roots: never add pinned/internal group members to the native move call.
                 result.Add(id);
             }
@@ -332,11 +338,11 @@ namespace Arv.OriginRelocator
             {
                 doc.Regenerate();
                 int moved = 0;
-                foreach (KeyValuePair<int, XYZ> item in plan.ViewportCenters)
+                foreach (KeyValuePair<ArvId, XYZ> item in plan.ViewportCenters)
                 {
-                    TryElement(doc, report, new ElementId(item.Key), "Позиция вида на листе", () =>
+                    TryElement(doc, report, ARV.Common.ElementIds.Create(item.Key), "Позиция вида на листе", () =>
                     {
-                        Viewport viewport = doc.GetElement(new ElementId(item.Key)) as Viewport;
+                        Viewport viewport = doc.GetElement(ARV.Common.ElementIds.Create(item.Key)) as Viewport;
                         if (viewport == null) throw new InvalidOperationException("Исчез вид на листе: " + item.Key);
                         if (SheetOffset(viewport.GetBoxCenter(), item.Value).GetLength() <= Tolerance) return;
                         if (viewport.Pinned)
@@ -350,7 +356,7 @@ namespace Arv.OriginRelocator
                         ++moved;
                         report.Lines.Add(string.Format(CultureInfo.InvariantCulture,
                             "ПОЗИЦИЯ НА ЛИСТЕ: {0}; вид {1}; лист {2}; проход {3}; коррекция X {4:R}, Y {5:R} мм; остаток {6:R} мм",
-                            item.Key, viewport.ViewId.IntegerValue, report.SheetNumber(viewport.SheetId), pass,
+                            item.Key, viewport.ViewId.GetIdValue(), report.SheetNumber(viewport.SheetId), pass,
                             (item.Value.X - before.X) * 304.8, (item.Value.Y - before.Y) * 304.8,
                             SheetOffset(viewport.GetBoxCenter(), item.Value).GetLength() * 304.8));
 
@@ -364,15 +370,15 @@ namespace Arv.OriginRelocator
                         if (label.Matches(viewport)) return;
                         if (viewport.Pinned) { viewport.Pinned = false; doc.Regenerate(); }
                         label.Restore(doc, viewport);
-                        report.Lines.Add("ЗАГОЛОВОК НА ЛИСТЕ: " + label.Id.IntegerValue + "; проход " + pass);
+                        report.Lines.Add("ЗАГОЛОВОК НА ЛИСТЕ: " + label.Id.GetIdValue() + "; проход " + pass);
 
                     });
                 }
-                foreach (int id in plan.ViewportCenters.Keys)
+                foreach (ArvId id in plan.ViewportCenters.Keys)
                 {
-                    TryElement(doc, report, new ElementId(id), "Закрепление вида на листе", () =>
+                    TryElement(doc, report, ARV.Common.ElementIds.Create(id), "Закрепление вида на листе", () =>
                     {
-                        Viewport viewport = (Viewport)doc.GetElement(new ElementId(id));
+                        Viewport viewport = (Viewport)doc.GetElement(ARV.Common.ElementIds.Create(id));
                         bool pinned = plan.Pins[id];
                         if (viewport.Pinned != pinned) viewport.Pinned = pinned;
 
@@ -381,7 +387,7 @@ namespace Arv.OriginRelocator
                 doc.Regenerate();
                 bool stable = false;
                 Check(report, null, "Стабильность компоновки листов", () => stable = plan.ViewportCenters.All(item =>
-                    SheetOffset(((Viewport)doc.GetElement(new ElementId(item.Key))).GetBoxCenter(), item.Value).GetLength() <= Tolerance) &&
+                    SheetOffset(((Viewport)doc.GetElement(ARV.Common.ElementIds.Create(item.Key))).GetBoxCenter(), item.Value).GetLength() <= Tolerance) &&
                     plan.ViewportLabels.Values.All(label => label.Matches((Viewport)doc.GetElement(label.Id))));
                 report.Lines.Add("ВИДЫ НА ЛИСТАХ: проход " + pass + "; исправлено " + moved + "; позиции подтверждены " + stable);
                 if (stable) return;
@@ -393,7 +399,7 @@ namespace Arv.OriginRelocator
         private static void VerifySheetViewports(Document doc, RelocationPlan plan, RelocationReport report)
         {
             foreach (var item in plan.ViewportCenters)
-                Check(report, new ElementId(item.Key), "Проверка позиции на листе", () =>
+                Check(report, ARV.Common.ElementIds.Create(item.Key), "Проверка позиции на листе", () =>
                 {
                     var one = new RelocationPlan(); one.ViewportCenters.Add(item.Key, item.Value);
                     VerifyViewportPositions(doc, one);
@@ -402,15 +408,15 @@ namespace Arv.OriginRelocator
 
         internal static void VerifyViewportPositions(Document doc, RelocationPlan plan)
         {
-            foreach (KeyValuePair<int, XYZ> item in plan.ViewportCenters)
+            foreach (KeyValuePair<ArvId, XYZ> item in plan.ViewportCenters)
             {
-                Viewport viewport = doc.GetElement(new ElementId(item.Key)) as Viewport;
+                Viewport viewport = doc.GetElement(ARV.Common.ElementIds.Create(item.Key)) as Viewport;
                 if (viewport == null) throw new InvalidOperationException("Исчез вид на листе: " + item.Key);
                 XYZ error = SheetOffset(viewport.GetBoxCenter(), item.Value);
                 if (error.GetLength() > Tolerance)
                     throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture,
                         "Сместился вид на листе: {0}; вид {1}; X {2:F3}, Y {3:F3} мм; расхождение XY {4:F3} мм.",
-                        item.Key, viewport.ViewId.IntegerValue,
+                        item.Key, viewport.ViewId.GetIdValue(),
                         error.X * 304.8, error.Y * 304.8, error.GetLength() * 304.8));
             }
         }
@@ -427,8 +433,8 @@ namespace Arv.OriginRelocator
         private static int ViewDepth(View view)
         {
             int depth = 0;
-            HashSet<int> seen = new HashSet<int>();
-            while (view != null && seen.Add(view.Id.IntegerValue))
+            HashSet<ArvId> seen = new HashSet<ArvId>();
+            while (view != null && seen.Add(view.Id.GetIdValue()))
             {
                 ElementId parent = view.GetPrimaryViewId();
                 if (parent == ElementId.InvalidElementId && view.IsCallout) parent = view.GetCalloutParentId();
@@ -475,11 +481,11 @@ namespace Arv.OriginRelocator
         }
         private static void VerifyStationary(Document doc, RelocationPlan plan, RelocationReport report)
         {
-            foreach (KeyValuePair<int, double> item in plan.LevelElevations)
+            foreach (KeyValuePair<ArvId, double> item in plan.LevelElevations)
             {
-                Check(report, new ElementId(item.Key), "Проверка уровня", () =>
+                Check(report, ARV.Common.ElementIds.Create(item.Key), "Проверка уровня", () =>
                 {
-                    Level level = doc.GetElement(new ElementId(item.Key)) as Level;
+                    Level level = doc.GetElement(ARV.Common.ElementIds.Create(item.Key)) as Level;
                     if (level == null || Math.Abs(level.ProjectElevation - item.Value) > 1e-9 ||
                         level.Pinned != plan.LevelPins[item.Key])
                         throw new InvalidOperationException("Изменился уровень " + item.Key + ". Требуется проверка.");
@@ -487,11 +493,11 @@ namespace Arv.OriginRelocator
                 });
             }
             foreach (ElementState s in plan.Stationary) Check(report, s.Id, "Неподвижный элемент", () => s.Verify(doc, XYZ.Zero));
-            foreach (KeyValuePair<int, Transform> item in plan.LinkTransforms)
+            foreach (KeyValuePair<ArvId, Transform> item in plan.LinkTransforms)
             {
-                Check(report, new ElementId(item.Key), "Проверка связи", () =>
+                Check(report, ARV.Common.ElementIds.Create(item.Key), "Проверка связи", () =>
                 {
-                    Element e = doc.GetElement(new ElementId(item.Key));
+                    Element e = doc.GetElement(ARV.Common.ElementIds.Create(item.Key));
                     Transform now = e is RevitLinkInstance ? ((RevitLinkInstance)e).GetTransform() : ((ImportInstance)e).GetTransform();
                     Transform old = item.Value;
                     if ((now.Origin - old.Origin).GetLength() > Tolerance ||
@@ -505,15 +511,15 @@ namespace Arv.OriginRelocator
         }
         internal static void VerifyOriginalElements(Document doc, RelocationPlan plan, RelocationReport report)
         {
-            List<int> missing = plan.OriginalIds.Where(id => !report.DeletedInvalidDimensions.Contains(id) && doc.GetElement(new ElementId(id)) == null).ToList();
+            List<ArvId> missing = plan.OriginalIds.Where(id => !report.DeletedInvalidDimensions.Contains(id) && doc.GetElement(ARV.Common.ElementIds.Create(id)) == null).ToList();
             if (missing.Count == 0) return;
             List<string> descriptions = new List<string>();
-            foreach (int id in missing)
+            foreach (ArvId id in missing)
             {
                 string description;
                 if (!plan.OriginalDescriptions.TryGetValue(id, out description)) description = id.ToString();
                 descriptions.Add(description);
-                report.AddIssue(new ElementId(id), "Сохранность элементов", "Исчез исходный элемент: " + description);
+                report.AddIssue(ARV.Common.ElementIds.Create(id), "Сохранность элементов", "Исчез исходный элемент: " + description);
             }
         }
 
@@ -529,10 +535,10 @@ namespace Arv.OriginRelocator
             foreach (ElementState s in plan.Annotations) Check(report, s.Id, "Проверка оформления", () => s.Verify(doc, delta, true));
             foreach (ViewGraphicState graphic in plan.ViewGraphics) Check(report, graphic.State.Id, "Проверка обозначения", () => graphic.Verify(doc, delta));
             foreach (ViewState s in plan.Views) Check(report, s.Id, "Проверка вида", () => VerifyView((View)doc.GetElement(s.Id), s, delta));
-            foreach (KeyValuePair<int, ElementState> s in plan.MarkerStates) Check(report, s.Value.Id, "Проверка фасада", () => s.Value.Verify(doc, delta));
-            foreach (KeyValuePair<int, bool> pin in plan.Pins)
-                Check(report, new ElementId(pin.Key), "Проверка закрепления", () =>
-                { if ((verifyViewports || !plan.ViewportCenters.ContainsKey(pin.Key)) && doc.GetElement(new ElementId(pin.Key)).Pinned != pin.Value) throw new InvalidOperationException("Не восстановлено закрепление."); });
+            foreach (KeyValuePair<ArvId, ElementState> s in plan.MarkerStates) Check(report, s.Value.Id, "Проверка фасада", () => s.Value.Verify(doc, delta));
+            foreach (KeyValuePair<ArvId, bool> pin in plan.Pins)
+                Check(report, ARV.Common.ElementIds.Create(pin.Key), "Проверка закрепления", () =>
+                { if ((verifyViewports || !plan.ViewportCenters.ContainsKey(pin.Key)) && doc.GetElement(ARV.Common.ElementIds.Create(pin.Key)).Pinned != pin.Value) throw new InvalidOperationException("Не восстановлено закрепление."); });
             VerifyStationary(doc, plan, report);
             foreach (ElementState s in plan.SheetStates) Check(report, s.Id, "Оформление листа", () => s.Verify(doc, XYZ.Zero));
             if (verifyViewports)
@@ -545,11 +551,11 @@ namespace Arv.OriginRelocator
             {
                 Check(report, id, "Проверка секущей рамки", () =>
                 {
-                    BoundingBoxXYZ old = plan.BoxesBefore[id.IntegerValue];
+                    BoundingBoxXYZ old = plan.BoxesBefore[id.GetIdValue()];
                     BoundingBoxXYZ now = ((View3D)doc.GetElement(id)).GetSectionBox();
                     if ((old.Transform.OfPoint(old.Min) + delta - now.Transform.OfPoint(now.Min)).GetLength() > Tolerance ||
                         (old.Transform.OfPoint(old.Max) + delta - now.Transform.OfPoint(now.Max)).GetLength() > Tolerance)
-                        throw new InvalidOperationException("Не переместилась секущая рамка 3D-вида " + id.IntegerValue);
+                        throw new InvalidOperationException("Не переместилась секущая рамка 3D-вида " + id.GetIdValue());
 
                 });
             }
@@ -625,24 +631,24 @@ namespace Arv.OriginRelocator
                 throw new InvalidOperationException("Перемещение уровней запрещено.");
             report.Lines.Add(stage + ": " + ids.Count + " объектов.");
             foreach (Group group in ids.Select(id => doc.GetElement(id)).OfType<Group>())
-                report.Lines.Add("ПЕРЕНОС ГРУППЫ: " + group.Id.IntegerValue + " / " + group.Name);
+                report.Lines.Add("ПЕРЕНОС ГРУППЫ: " + group.Id.GetIdValue() + " / " + group.Name);
             report.Lines.Add(string.Format(CultureInfo.InvariantCulture,
                 "ВЕКТОР ЭТАПА в мм: X {0:R}; Y {1:R}; Z {2:R}; режим {3}",
                 vector.X * 304.8, vector.Y * 304.8, vector.Z * 304.8,
-                annotationView == null ? "XY" : "плоскость вида " + annotationView.Id.IntegerValue));
+                annotationView == null ? "XY" : "плоскость вида " + annotationView.Id.GetIdValue()));
             try { ElementTransformUtils.MoveElements(doc, ids, vector); }
             catch (Autodesk.Revit.Exceptions.RegenerationFailedException) { throw; }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException) { throw; }
             catch (Exception ex)
             {
-                report.Lines.Add("Не перенесён набор (" + stage + "): " + string.Join(", ", ids.Select(x => x.IntegerValue)));
+                report.Lines.Add("Не перенесён набор (" + stage + "): " + string.Join(", ", ids.Select(x => x.GetIdValue())));
                 throw new InvalidOperationException(stage + ": " + ex.Message, ex);
             }
         }
         private static bool RunTransaction(Document doc, string name, RelocationReport report, RelocationPlan plan, Action body)
         {
             report.CurrentStage = name;
-            var requestsBefore = new HashSet<int>(report.InvalidDimensionDeletionRequests);
+            var requestsBefore = new HashSet<ArvId>(report.InvalidDimensionDeletionRequests);
             using (Transaction transaction = new Transaction(doc, name))
             {
                 try

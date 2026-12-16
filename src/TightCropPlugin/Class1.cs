@@ -17,7 +17,7 @@ namespace AdjustCropToBreakLines
             {
                 if (!RevitSupport.TryProject(data, out UIDocument uidoc, out Document doc)) return Result.Cancelled;
                 var views = uidoc.Selection.GetElementIds().Select(doc.GetElement).Select(e => e is Viewport vp ? doc.GetElement(vp.ViewId) : e)
-                    .OfType<View>().Where(v => !v.IsTemplate).GroupBy(v => v.Id.IntegerValue).Select(g => g.First()).ToList();
+                    .OfType<View>().Where(v => !v.IsTemplate).GroupBy(v => v.Id.GetIdValue()).Select(g => g.First()).ToList();
                 if (views.Count == 0)
                 {
                     TaskDialog.Show("Обрезка видов", "Выберите виды в диспетчере проекта или видовые экраны на листе.");

@@ -1,0 +1,9 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<title>Проверка отделки — два помещения разного цвета</title>
+<path d="M1.5 9.5 L8.5 5.5 L15.5 9.5 L8.5 13.5 Z" fill="#FFFFFF" stroke="#57007F" stroke-width="1"/>
+<path d="M1.5 9.5 L8.5 13.5 V23.5 L1.5 19.5 Z" fill="#C0ABD6" stroke="#57007F" stroke-width="1"/>
+<path d="M8.5 13.5 L15.5 9.5 V19.5 L8.5 23.5 Z" fill="#AF70CD" stroke="#57007F" stroke-width="1"/>
+<path d="M16.5 12.5 L23.5 8.5 L30.5 12.5 L23.5 16.5 Z" fill="#FFFFFF" stroke="#57007F" stroke-width="1"/>
+<path d="M16.5 12.5 L23.5 16.5 V26.5 L16.5 22.5 Z" fill="#FFD800" stroke="#57007F" stroke-width="1"/>
+<path d="M23.5 16.5 L30.5 12.5 V22.5 L23.5 26.5 Z" fill="#FFD800" stroke="#57007F" stroke-width="1"/>
+</svg>

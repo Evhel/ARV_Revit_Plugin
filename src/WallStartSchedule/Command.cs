@@ -1,4 +1,4 @@
-using Autodesk.Revit.Attributes;
+﻿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using System;
@@ -20,7 +20,7 @@ namespace WallStartSchedule
                 new System.Windows.Interop.WindowInteropHelper(mainWindow) { Owner = commandData.Application.MainWindowHandle };
                 mainWindow.WindowStartupLocation = WindowStartupLocation.Manual;
                 bool? dialogResult = mainWindow.ShowDialog();
-                if (dialogResult != true) return Result.Cancelled;
+                if (dialogResult != true) return mainWindow.SettingsSaved ? Result.Succeeded : Result.Cancelled;
 
                 if (dialogResult == true)
                 {
@@ -47,12 +47,13 @@ namespace WallStartSchedule
                             coeffInfo +
                             $"\n⏱️ Время выполнения: {stopwatch.ElapsedMilliseconds} мс";
 
-                        MessageBox.Show(statsMessage, "Ведомость черновой отделки",
+                        MessageBox.Show(statsMessage, "ВО_Черновая отделка",
                             MessageBoxButton.OK, MessageBoxImage.Information);
                     }
                     else
                     {
                         message = result.ErrorMessage;
+                        if(mainWindow.SettingsSaved){TaskDialog.Show("ВО_Черновая отделка", "Расчёт не выполнен: "+result.ErrorMessage+"\nРанее сохранённые настройки оставлены в проекте.");return Result.Succeeded;}
                         return Result.Failed;
                     }
                 }

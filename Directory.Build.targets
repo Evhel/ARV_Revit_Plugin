@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup Condition="'$(RevitYear)' == '2024'">
+    <DefineConstants>$(DefineConstants);REVIT2024</DefineConstants>
+    <OutputPath>bin\Revit2024\$(Configuration)\</OutputPath>
+    <OutDir>$(OutputPath)</OutDir>
+    <IntermediateOutputPath>obj\Revit2024\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <Target Name="ValidateRevitYear" BeforeTargets="PrepareForBuild" Condition="'$(RevitYear)' != '2022' and '$(RevitYear)' != '2024'">
+    <Error Text="Supported RevitYear values: 2022, 2024." />
+  </Target>
+</Project>

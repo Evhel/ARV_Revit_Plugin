@@ -7,6 +7,14 @@ namespace ViewNumberingPlugin
 {
     public partial class NumberingDialog : Window
     {
+        public string Prefix => PrefixTextBox.Text;
+        private void InsertInvisible_Click(object sender, RoutedEventArgs e)
+        {
+            int caret=PrefixTextBox.SelectionStart;
+            PrefixTextBox.SelectedText="\u202C";
+            PrefixTextBox.Focus();PrefixTextBox.Select(caret+1,0);
+        }
+
         public int StartIndex { get; private set; }
         public NumberingType SelectedType { get; private set; }
 

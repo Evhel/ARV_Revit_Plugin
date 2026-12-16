@@ -25,7 +25,7 @@
 
 [OriginRelocator.csproj](../src/OriginRelocator/OriginRelocator.csproj) включён в общее решение Visual Studio. Рабочая команда — Arv.OriginRelocator.MoveToInternalOriginCommand, DLL — Arv.OriginRelocator.dll.
 
-Основа — отдельный плагин 1.0.20 из D:\Prog\Codex\current-work\revit-origin-relocator. Три файла ядра (RelocationPlan, ElementState, PresentationState) сохранены без изменения байтов. В RelocationEngine в 1.6.5 добавлено точечное восстановление после ошибки опор размеров; исходные и текущие [контрольные суммы](origin-source-provenance.json) фиксируют происхождение. В команде заменено окно подтверждения, назначен владелец из текущего Revit. Диагностические команды и SelfTest в сборку панели не включены. Исходный отдельный проект не изменялся.
+Основа — отдельный плагин 1.0.20 из D:\Prog\Codex\projects\ARV-Revit\current-work\revit-origin-relocator. Три файла ядра (RelocationPlan, ElementState, PresentationState) сохранены без изменения байтов. В RelocationEngine в 1.6.5 добавлено точечное восстановление после ошибки опор размеров; исходные и текущие [контрольные суммы](origin-source-provenance.json) фиксируют происхождение. В команде заменено окно подтверждения, назначен владелец из текущего Revit. Диагностические команды и SelfTest в сборку панели не включены. Исходный отдельный проект не изменялся.
 
 [Иконка SVG](../src/ARV_Ribbon/Images/OriginToZero.svg), [PNG](../src/ARV_Ribbon/Images/OriginToZero.png), [проверка на трёх фонах](design/ORIGIN_ICON_REFERENCE.png). Модель со стрелкой к координатным осям: фиолетовый контур, белая и сиреневая грани, прозрачный фон. Повторный экспорт — docs/design/export-path-icon.ps1.
 

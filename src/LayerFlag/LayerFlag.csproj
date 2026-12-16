@@ -1,0 +1,30 @@
+﻿<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+ <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')"/>
+ <PropertyGroup>
+  <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration><Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+  <ProjectGuid>{DF74D6F3-C8BC-490E-A665-654456213CF2}</ProjectGuid><OutputType>Library</OutputType>
+  <RootNamespace>ARV.LayerFlag</RootNamespace><AssemblyName>LayerFlag</AssemblyName><TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+  <PlatformTarget>x64</PlatformTarget><LangVersion>7.3</LangVersion><Deterministic>true</Deterministic><WarningLevel>4</WarningLevel>
+ </PropertyGroup>
+ <PropertyGroup Condition="'$(Configuration)' == 'Debug'"><OutputPath>bin\Debug\</OutputPath><DebugSymbols>true</DebugSymbols><DebugType>full</DebugType></PropertyGroup>
+ <PropertyGroup Condition="'$(Configuration)' == 'Release'"><OutputPath>bin\Release\</OutputPath><Optimize>true</Optimize><DebugType>pdbonly</DebugType></PropertyGroup>
+ <ItemGroup>
+  <Reference Include="System"/><Reference Include="System.Core"/><Reference Include="System.Xaml"/><Reference Include="WindowsBase"/><Reference Include="PresentationCore"/><Reference Include="PresentationFramework"/>
+  <Reference Include="RevitAPI"><HintPath>$(RevitApiPath)\RevitAPI.dll</HintPath><Private>False</Private></Reference>
+  <Reference Include="RevitAPIUI"><HintPath>$(RevitApiPath)\RevitAPIUI.dll</HintPath><Private>False</Private></Reference>
+ </ItemGroup>
+ <ItemGroup>
+  <Compile Include="FlagModels.cs"/><Compile Include="FlagTextFormat.cs"/><Compile Include="FlagBindings.cs"/><Compile Include="FlagSource.cs"/><Compile Include="FlagFormulaRules.cs"/><Compile Include="UpdateFlagsCommand.cs"/><Compile Include="FlagSelection.cs"/><Compile Include="FlagCutVisibility.cs"/><Compile Include="FlagPlanner.cs"/><Compile Include="FlagFamily.cs"/><Compile Include="FlagLayout.cs"/><Compile Include="ArrowGeometry.cs"/><Compile Include="FlagGraphics.cs"/>
+  <Compile Include="Commands.cs"/><Compile Include="LayerOrder.cs"/><Compile Include="LayerGeometry.cs"/><Compile Include="SettingsStore.cs"/><Compile Include="MaterialCatalog.cs"/>
+  <Compile Include="SettingsWindow.xaml.cs"><DependentUpon>SettingsWindow.xaml</DependentUpon></Compile><Compile Include="Properties\AssemblyInfo.cs"/>
+  <Compile Include="..\Common\Algorithms.cs"><Link>Common\Algorithms.cs</Link></Compile><Compile Include="..\Common\RevitSupport.cs"><Link>Common\RevitSupport.cs</Link></Compile><Compile Include="..\Common\UiSupport.cs"><Link>Common\UiSupport.cs</Link></Compile>
+  <Page Include="SettingsWindow.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+  <Page Include="..\Common\ArvTheme.xaml"><Link>Common\ArvTheme.xaml</Link><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+  <Content Include="Families\ARV_Флажок.rfa"/><Content Include="Families\ARV_Флажок_0.85.rfa"/>
+  <Resource Include="..\ARV_Ribbon\Images\LayerFlag.png"><Link>Common\Command.png</Link></Resource>
+  <Resource Include="..\ARV_Ribbon\Images\LayerFlagSettings.png"><Link>Common\Settings.png</Link></Resource>
+ </ItemGroup>
+ <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+
+  <ItemGroup><Compile Include="..\Common\FinishHelpLink.cs"><Link>Common\FinishHelpLink.cs</Link></Compile></ItemGroup>
+</Project>

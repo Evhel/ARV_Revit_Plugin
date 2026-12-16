@@ -1,145 +1,197 @@
 ﻿{
-    "Version":  "1.6.6",
-    "ButtonMappings":  15,
+    "Version":  "1.31.3",
+    "FamilyStatus":  "Owner RFA files from dist on 2026-11-02; auto-load missing variants from ProgramData; native runtime unverified",
+    "ButtonMappings":  50,
     "Assemblies":  [
                        {
                            "File":  "AreaReinforcementHosts.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ARV.AreaReinforcementHosts.RehostSingleCommand",
                                             "ARV.AreaReinforcementHosts.RehostByFloorCommand"
                                         ],
-                           "SHA256":  "fbd82efb8301080f3e92c67210989ae01f29a9583763a3f348fbeee1710ac083"
+                           "SHA256":  "6a9053de7987cda4dfcda60fc86acd065d4ba202c504e1c79a07bdaa6b4cca04"
                        },
                        {
                            "File":  "Arv.OriginRelocator.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "Arv.OriginRelocator.MoveToInternalOriginCommand"
                                         ],
-                           "SHA256":  "99d5aeff2550413952ea9037dd3001f04a79099d3a6e9746499320e8b3da38f5"
+                           "SHA256":  "3db7933e4c9d03372b44164a2103a8af52302e9f9cb1821aadb45dfc438736a2"
+                       },
+                       {
+                           "File":  "Arv.Productivity.dll",
+                           "Version":  "1.31.3.0",
+                           "Architecture":  "Amd64",
+                           "Commands":  [
+                                            "ARV.Productivity.ModelsToTemplatesCommand",
+                                            "ARV.Productivity.ParameterBrushCommand",
+                                            "ARV.Productivity.DuplicatesCommand",
+                                            "ARV.Productivity.AnalyticalOnCommand",
+                                            "ARV.Productivity.AnalyticalOffCommand",
+                                            "ARV.Productivity.RebarReleaseCommand",
+                                            "ARV.Productivity.RebarResetCommand",
+                                            "ARV.Productivity.SignaturesShowCommand",
+                                            "ARV.Productivity.SignaturesHideCommand",
+                                            "ARV.Productivity.FloorFinishCommand",
+                                            "ARV.Productivity.CeilingFinishCommand",
+                                            "ARV.Productivity.PlinthCommand",
+                                            "ARV.Productivity.RoomTagCornerCommand",
+                                            "ARV.Productivity.RoomHeightCommand",
+                                            "ARV.Productivity.MasonryDimensionsCommand",
+                                            "ARV.Productivity.SelectionPaletteCommand",
+                                            "ARV.Productivity.ColorParametersCommand",
+                                            "ARV.Productivity.RebarHostColorCommand",
+                                            "ARV.Productivity.WindowsDoorsCommand",
+                                            "ARV.Productivity.CurtainsCommand",
+                                            "ARV.Productivity.RoomScanCommand",
+                                            "ARV.Productivity.UpdateRoomNumbersCommand",
+                                            "ARV.Productivity.DeleteFiltersCommand",
+                                            "ARV.Productivity.ResetRebarHostCheckCommand",
+                                            "ARV.Productivity.ResetFinishCheckCommand",
+                                            "ARV.Productivity.UpdateFinishContoursCommand",
+                                            "ARV.Productivity.CheckFinishWallsCommand",
+                                            "ARV.Productivity.FinishCheckCommand",
+                                            "ARV.Productivity.FloorScheduleCommand",
+                                            "ARV.Productivity.WallFinishCommand"
+                                        ],
+                           "SHA256":  "235a3e181eab52fab29ac1a07c04c4194468aaf23b2402bc3e59f0a2f7ee96a3"
                        },
                        {
                            "File":  "ARV_Ribbon.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             null
                                         ],
-                           "SHA256":  "2f3f4972e94260b26a187635ab0ae78e0b0f3866bde3ddef67aa4d7e4ab29b43"
+                           "SHA256":  "02f594936a18be7e8654096f01c0e04418678389d8d16a339a724368f8a5f969"
                        },
                        {
                            "File":  "BuildinOpener.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "BuildinOpener.OpenBuildinCommand"
                                         ],
-                           "SHA256":  "e7b05b4a11089a3379298ae28307721f49e0f0a0b6d25f24c10720772f6fee33"
+                           "SHA256":  "c4259a5ce5d2dea1a06d18aa57b5c7400d42a88b4f3bb5a3e683d96d71fab18c"
                        },
                        {
                            "File":  "CopyViewsWithRename.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "CopyViewsWithRename.CopyViewsCommand"
                                         ],
-                           "SHA256":  "15681703db9385219649db55c59745c6d38ec03034cdcdc5b7f0da8e75c867fe"
+                           "SHA256":  "f9c374a467890b285f7381007f6f6f5f35200ad3aeedab60c70d693da550f9a4"
                        },
                        {
                            "File":  "CreateBlankSheetsPlugin.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "CreateBlankSheetsPlugin.CreateBlankSheetsCommand"
                                         ],
-                           "SHA256":  "244721487caa77ae9c70cdaa72a080e29805b0770aa09b1db638a42c4680d968"
+                           "SHA256":  "f8fab3f00d4edb986b444ca6c22670ae7898299a79fc37ae932665b380fbf0fc"
                        },
                        {
                            "File":  "CreateViewsForWorksets.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "WorksetViewsPlugin.WorksetViewsCommand"
                                         ],
-                           "SHA256":  "573c5cb6fa847078aaebc5b5392b0a58ec6808ea9033eab931aab3b7522be80c"
+                           "SHA256":  "0064248e101572fd3776fb56385bc28a4536da16bbefa7bc34b2701ae9888564"
                        },
                        {
                            "File":  "ElementViews.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ARV.ElementViews.Command"
                                         ],
-                           "SHA256":  "86f3bb75a69470989728c3d37538617310aa2df1358a205c7bcf14453fe81015"
+                           "SHA256":  "8d5cdc3b7813d494fb7bc7d1b02dbd18f3295cce9ff6ab12c2f2bd6c1f58adb1"
                        },
                        {
                            "File":  "FinishingSchedulePlugin.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "FinishingSchedulePlugin.Command"
                                         ],
-                           "SHA256":  "1659a7b95a8e91949d8228213d19dd82aed0281d5e9f5f03a7d8fd7c3adeaa3e"
+                           "SHA256":  "0e021a83150cedc9fe0c0d22e6d18e1125619a09ed5f8fc2de422449bc08458b"
                        },
                        {
                            "File":  "HideCategory.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
-                                            "HideCategory.ExternalCommand"
+                                            "HideCategory.ExternalCommand",
+                                            "HideCategory.ShowCommand"
                                         ],
-                           "SHA256":  "f0c031fe00e6ef4a4fab208700b2e24ce0fbaf9df6adbdb927b558b904a98a9e"
+                           "SHA256":  "2a518d32d9d1dfdff940d4bdadd9a2e8a20a487a60368d36b86fc41e3ac41d3e"
                        },
                        {
                            "File":  "HideSubCategory.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
-                                            "HideCategory.ExternalCommand"
+                                            "HideCategory.ExternalCommand",
+                                            "HideCategory.ShowCommand"
                                         ],
-                           "SHA256":  "66a4e8a7ba7a9210e5f6d71d3cb6d6f8ab3ba53e17da3168c8ca4c9ea5380bfc"
+                           "SHA256":  "9bdacf8f27f0cfc362cc7da665625198cdd9b873473a28b1d1b796199662f73f"
+                       },
+                       {
+                           "File":  "LayerFlag.dll",
+                           "Version":  "1.31.3.0",
+                           "Architecture":  "Amd64",
+                           "Commands":  [
+                                            "ARV.LayerFlag.UpdateFlagsCommand",
+                                            "ARV.LayerFlag.SettingsCommand",
+                                            "ARV.LayerFlag.PlaceCommand"
+                                        ],
+                           "SHA256":  "a3fcd182db1fa3555005ff18270bc95d06edefad3b2a92559255c6ed5ca0a845"
                        },
                        {
                            "File":  "PlaceViewsOnSheet.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "PlaceViewsOnSheet.PlaceViewsCommand"
                                         ],
-                           "SHA256":  "d3efbf1ab5b636f2e972e961c5d02942c42bf66240f874438a07449fd627521e"
+                           "SHA256":  "8ee412849880c9543eaf301fbdce60ec64afa7461be501ff5d98abcf7387e06b"
                        },
                        {
                            "File":  "TightCropPlugin.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "AdjustCropToBreakLines.AdjustCropToBreakLinesCommand"
                                         ],
-                           "SHA256":  "bd9577d521173e430231a02cdaf2b5bea89e2f2f3fe9072a376df802621e5cec"
+                           "SHA256":  "a70215fc40b9a4acf6d4affe897640ca3d89d3f433b669b2fdc4f54c0aa39a28"
                        },
                        {
                            "File":  "ViewNumberingPlugin.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ViewNumberingPlugin.Command"
                                         ],
-                           "SHA256":  "4e6062cff6889c5c88f71f639137a7ebdd27bb7021287833cbe7bd19b794808f"
+                           "SHA256":  "abfde9b6089002632b8884501b197ee28c9277594b7ea296b8dd604fd264a5dc"
                        },
                        {
                            "File":  "WallStartSchedule.dll",
-                           "Version":  "1.6.6.0",
+                           "Version":  "1.31.3.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "WallStartSchedule.Command"
                                         ],
-                           "SHA256":  "b9b14f4519ff0e6e163f91b6aaeb4cdb3bf416e773a83be4640e3c00fdab8823"
+                           "SHA256":  "0ad67403dae42b86b4a79b6f47004c3b5d8c7fb3421595e8f0b3eae24f583453"
                        }
                    ],
-    "ZipFiles":  33,
-    "ZipSHA256":  "e0f412a5fb7a591c6bb488eeae921fcbf4574e09182d07f06d41924d23c5e73d",
+    "ZipFiles":  93,
+    "ZipSHA256":  "3f8a2e046dc4de2e76a9eb11284c448e489fc517aa7b721f2ea8438859006c4e",
     "NativeExecution":  "Manual verification by owner; automation intentionally not run."
 }

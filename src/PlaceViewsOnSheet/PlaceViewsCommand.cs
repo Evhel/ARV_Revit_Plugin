@@ -20,7 +20,7 @@ namespace PlaceViewsOnSheet
                 var views = uidoc.Selection.GetElementIds().Select(doc.GetElement).OfType<View>()
                     .Where(v => !v.IsTemplate && !(v is ViewSheet))
                     .OrderBy(v => RevitSupport.Text(v.get_Parameter(BuiltInParameter.VIEW_NAME)), Algorithms.NameComparer)
-                    .ThenBy(v => v.Id.IntegerValue).ToList();
+                    .ThenBy(v => v.Id.GetIdValue()).ToList();
                 if (views.Count == 0)
                 {
                     TaskDialog.Show("Виды на лист", "Выберите виды в диспетчере проекта.");

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -25,7 +25,7 @@ namespace ARV.ElementViews
                 var box=e.get_BoundingBox(null);var points=new List<Point3>();
                 foreach(double x in new[]{box.Min.X,box.Max.X}) foreach(double y in new[]{box.Min.Y,box.Max.Y}) foreach(double z in new[]{box.Min.Z,box.Max.Z})
                     points.Add(Point(box.Transform.OfPoint(new XYZ(x,y,z))));
-                var item=new ElementData {Id=e.Id.IntegerValue,Name=(e.Category.Name+": "+e.Name),Corners=points.ToArray(),AxisX=new Point3(1,0,0),AxisY=new Point3(0,1,0),OrientationNote="Оси проекта: у элемента нет локальных осей."};
+                var item=new ElementData {Id=e.Id.GetIdValue(),Name=(e.Category.Name+": "+e.Name),Corners=points.ToArray(),AxisX=new Point3(1,0,0),AxisY=new Point3(0,1,0),OrientationNote="Оси проекта: у элемента нет локальных осей."};
                 var family=e as FamilyInstance;
                 var location=e.Location as LocationCurve;
                 XYZ axis=null, facing=null;
@@ -40,16 +40,16 @@ namespace ARV.ElementViews
             result.Parameters.Add(new Choice {Key="",Id=-1,Name="Порядковый номер (без параметра)"});
             result.Parameters.AddRange(parameters.Values.OrderBy(p=>p.Name,Algorithms.NameComparer).ThenBy(p=>p.Key));
             result.SectionTypes=new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>().Where(t=>t.ViewFamily==ViewFamily.Section)
-                .OrderBy(t=>t.Name,Algorithms.NameComparer).Select(t=>new Choice{Id=t.Id.IntegerValue,Name=t.Name}).ToList();
+                .OrderBy(t=>t.Name,Algorithms.NameComparer).Select(t=>new Choice{Id=t.Id.GetIdValue(),Name=t.Name}).ToList();
             result.Templates.Add(new Choice{Id=-1,Name="Выберите шаблон"});
-            result.Templates.AddRange(new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>().Where(v=>v.IsTemplate && v.ViewType==ViewType.Section)
-                .OrderBy(v=>v.Name,Algorithms.NameComparer).Select(v=>new Choice{Id=v.Id.IntegerValue,Name=v.Name}));
+            result.Templates.AddRange(new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>().Where(v=>v.IsTemplate && (v.ViewType==ViewType.Section || v.ViewType==ViewType.FloorPlan || v.ViewType==ViewType.CeilingPlan || v.ViewType==ViewType.EngineeringPlan))
+                .OrderBy(v=>v.Name,Algorithms.NameComparer).Select(v=>new Choice{Id=v.Id.GetIdValue(),Name=v.Name}));
             result.TitleBlocks=new FilteredElementCollector(doc).OfClass(typeof(FamilySymbol)).OfCategory(BuiltInCategory.OST_TitleBlocks).Cast<FamilySymbol>()
-                .OrderBy(t=>t.FamilyName,Algorithms.NameComparer).ThenBy(t=>t.Name,Algorithms.NameComparer).Select(t=>new Choice{Id=t.Id.IntegerValue,Name=t.FamilyName+": "+t.Name}).ToList();
+                .OrderBy(t=>t.FamilyName,Algorithms.NameComparer).ThenBy(t=>t.Name,Algorithms.NameComparer).Select(t=>new Choice{Id=t.Id.GetIdValue(),Name=t.FamilyName+": "+t.Name}).ToList();
             result.ViewportTypes.Add(new Choice{Id=-1,Name="По умолчанию проекта"});
             result.ViewportTypes.AddRange(new FilteredElementCollector(doc).OfClass(typeof(ElementType)).Cast<ElementType>()
                 .Where(t=>t.get_Parameter(BuiltInParameter.VIEWPORT_ATTR_LABEL_TAG)!=null)
-                .OrderBy(t=>t.Name,Algorithms.NameComparer).Select(t=>new Choice{Id=t.Id.IntegerValue,Name=t.Name}));
+                .OrderBy(t=>t.Name,Algorithms.NameComparer).Select(t=>new Choice{Id=t.Id.GetIdValue(),Name=t.Name}));
             ScheduleCatalog.Fill(doc,result);
             return result;
         }
@@ -58,8 +58,8 @@ namespace ARV.ElementViews
             foreach(Parameter p in e.Parameters)
             {
                 if(p.StorageType==StorageType.None || p.Definition==null) continue;
-                string key=(type?"T:":"I:")+p.Id.IntegerValue;
-                if(!choices.ContainsKey(key)) choices.Add(key,new Choice{Key=key,Id=p.Id.IntegerValue,Name=p.Definition.Name+(type?" (тип)":" (экземпляр)")});
+                string key=(type?"T:":"I:")+p.Id.GetIdValue();
+                if(!choices.ContainsKey(key)) choices.Add(key,new Choice{Key=key,Id=p.Id.GetIdValue(),Name=p.Definition.Name+(type?" (тип)":" (экземпляр)")});
                 string text="",group="";
                 if(p.HasValue)
                 {
@@ -70,7 +70,7 @@ namespace ARV.ElementViews
                         case StorageType.Double: group="D:"+p.AsDouble().ToString("R",CultureInfo.InvariantCulture);text=p.AsValueString()??p.AsDouble().ToString("R",CultureInfo.InvariantCulture);break;
                         case StorageType.ElementId:
                             var id=p.AsElementId();
-                            if(id!=ElementId.InvalidElementId) {group="E:"+id.IntegerValue;var referenced=e.Document.GetElement(id);text=referenced?.Name??p.AsValueString()??id.IntegerValue.ToString(CultureInfo.InvariantCulture);}
+                            if(id!=ElementId.InvalidElementId) {group="E:"+id.GetIdValue();var referenced=e.Document.GetElement(id);text=referenced?.Name??p.AsValueString()??id.GetIdValue().ToString(CultureInfo.InvariantCulture);}
                             break;
                     }
                 }

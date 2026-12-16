@@ -1,0 +1,14 @@
+﻿<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+ <PropertyGroup><OutputType>Exe</OutputType><TargetFrameworkVersion>v4.8</TargetFrameworkVersion><AssemblyName>ARV.LayerFlagGeometryTests</AssemblyName><OutputPath>..\artifacts\layer-flag-geometry-tests\</OutputPath><LangVersion>7.3</LangVersion></PropertyGroup>
+ <ItemGroup><Reference Include="System"/><Reference Include="System.Core"/>
+ <Compile Include="LayerFlagBehaviorTests.cs"/><Compile Include="LayerFlagLinkTests.cs"/><Compile Include="LayerFlagFormulaTests.cs"/><Compile Include="LayerFlagMixedSelectionTests.cs"/><Compile Include="LayerFlagRollbackSettingsTests.cs"/><Compile Include="LayerFlagTextFormatTests.cs"/><Compile Include="..\src\LayerFlag\FlagTextFormat.cs"/><Compile Include="..\src\LayerFlag\SettingsStore.cs"/><Compile Include="LayerFlagBindingTests.cs"/><Compile Include="LayerFlagBindingDoubles.cs"/><Compile Include="..\src\LayerFlag\FlagBindings.cs"/><Compile Include="..\src\LayerFlag\FlagSource.cs"/><Compile Include="..\src\LayerFlag\FlagFormulaRules.cs"/><Compile Include="LayerFlagGraphicsTests.cs"/><Compile Include="LayerFlagPlacementReportsTests.cs"/><Compile Include="LayerFlagVariableTests.cs"/>
+ <Compile Include="..\src\LayerFlag\FlagModels.cs"/><Compile Include="..\src\LayerFlag\MaterialCatalog.cs"/>
+ <Compile Include="..\src\LayerFlag\FlagSelection.cs"/><Compile Include="..\src\LayerFlag\FlagPlanner.cs"/><Compile Include="..\src\LayerFlag\ArrowGeometry.cs"/><Compile Include="..\src\LayerFlag\FlagGraphics.cs"/>
+ <Compile Include="LayerFlagGeometryTests.cs"/><Compile Include="LayerFlagGeometryDoubles.cs"/>
+ <Compile Include="..\src\LayerFlag\LayerGeometry.cs"><Link>LayerFlag\LayerGeometry.cs</Link></Compile>
+ <Compile Include="..\src\LayerFlag\LayerOrder.cs"><Link>LayerFlag\LayerOrder.cs</Link></Compile>
+ <EmbeddedResource Include="fixtures\layer-flag\horizontal-collinear.txt"><LogicalName>horizontal-collinear.txt</LogicalName></EmbeddedResource>
+ <EmbeddedResource Include="fixtures\layer-flag\short-arrow.txt"><LogicalName>short-arrow.txt</LogicalName></EmbeddedResource>
+ <EmbeddedResource Include="fixtures\layer-flag\narrow-head-20261102.txt"><LogicalName>narrow-head-20261102.txt</LogicalName></EmbeddedResource>
+ </ItemGroup><Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+</Project>

@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup>
-    <RevitApiPath Condition="'$(RevitApiPath)' == ''">C:\Program Files\Autodesk\Revit 2022</RevitApiPath>
+    <RevitYear Condition="'$(RevitYear)' == ''">2022</RevitYear>
+    <RevitApiPath Condition="'$(RevitApiPath)' == ''">C:\Program Files\Autodesk\Revit $(RevitYear)</RevitApiPath>
   </PropertyGroup>
 </Project>

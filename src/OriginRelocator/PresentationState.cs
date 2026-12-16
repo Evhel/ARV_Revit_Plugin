@@ -1,3 +1,4 @@
+using ARV.Common;
 using System;
 using Autodesk.Revit.DB;
 
@@ -35,7 +36,7 @@ namespace Arv.OriginRelocator
         public void Restore(Document doc, Viewport viewport)
         {
             if (viewport.Rotation != Rotation)
-                throw new InvalidOperationException("Изменился поворот вида на листе: " + Id.IntegerValue);
+                throw new InvalidOperationException("Изменился поворот вида на листе: " + Id.GetIdValue());
             if (Math.Abs(viewport.LabelLineLength - LineLength) > RelocationEngine.Tolerance)
             {
                 viewport.LabelLineLength = LineLength;
@@ -44,7 +45,7 @@ namespace Arv.OriginRelocator
             using (Outline outline = viewport.GetLabelOutline())
             {
                 if (HasLabel == outline.IsEmpty)
-                    throw new InvalidOperationException("Изменилось наличие заголовка вида: " + Id.IntegerValue);
+                    throw new InvalidOperationException("Изменилось наличие заголовка вида: " + Id.GetIdValue());
                 if (!HasLabel) return;
                 XYZ residual = RelocationEngine.SheetOffset(Minimum, outline.MinimumPoint);
                 if (residual.GetLength() > RelocationEngine.Tolerance)
@@ -58,7 +59,7 @@ namespace Arv.OriginRelocator
         public void Verify(Viewport viewport)
         {
             if (!Matches(viewport))
-                throw new InvalidOperationException("Не сохранено положение или длина заголовка вида на листе: " + Id.IntegerValue);
+                throw new InvalidOperationException("Не сохранено положение или длина заголовка вида на листе: " + Id.GetIdValue());
         }
     }
 
@@ -72,8 +73,8 @@ namespace Arv.OriginRelocator
         {
             State = ElementState.Capture(element, owner, true);
             if (State == null)
-                throw new InvalidOperationException("Не читается обозначение вида: " + element.Id.IntegerValue +
-                    "; родительский вид " + owner.Id.IntegerValue);
+                throw new InvalidOperationException("Не читается обозначение вида: " + element.Id.GetIdValue() +
+                    "; родительский вид " + owner.Id.GetIdValue());
             GraphicPoints = ReadGraphicPoints(element, owner);
             IsReference = reference;
             ReferencedView = reference ? ReferenceableViewUtils.GetReferencedViewId(element.Document, element.Id) : ElementId.InvalidElementId;
@@ -106,11 +107,11 @@ namespace Arv.OriginRelocator
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException("Не сохранено обозначение " + State.Id.IntegerValue +
-                    " на виде " + State.ViewId.IntegerValue + ": " + ex.Message, ex);
+                throw new InvalidOperationException("Не сохранено обозначение " + State.Id.GetIdValue() +
+                    " на виде " + State.ViewId.GetIdValue() + ": " + ex.Message, ex);
             }
             if (IsReference && ReferenceableViewUtils.GetReferencedViewId(doc, State.Id) != ReferencedView)
-                throw new InvalidOperationException("Изменилась ссылка опорного обозначения: " + State.Id.IntegerValue);
+                throw new InvalidOperationException("Изменилась ссылка опорного обозначения: " + State.Id.GetIdValue());
         }
     }
 }

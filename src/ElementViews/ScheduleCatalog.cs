@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
@@ -12,7 +12,7 @@ namespace ARV.ElementViews
             foreach(var schedule in new FilteredElementCollector(doc).OfClass(typeof(ViewSchedule)).Cast<ViewSchedule>()
                 .Where(s=>!s.IsTemplate&&!s.IsTitleblockRevisionSchedule&&!s.IsInternalKeynoteSchedule).OrderBy(s=>s.Name,Algorithms.NameComparer))
             {
-                var info=new ScheduleInfo{Id=schedule.Id.IntegerValue,Name=schedule.Name,CanCopy=schedule.CanViewBeDuplicated(ViewDuplicateOption.Duplicate)};
+                var info=new ScheduleInfo{Id=schedule.Id.GetIdValue(),Name=schedule.Name,CanCopy=schedule.CanViewBeDuplicated(ViewDuplicateOption.Duplicate)};
                 var definition=schedule.Definition;
                 for(int i=0;i<definition.GetFilterCount();i++)
                 {
@@ -33,8 +33,8 @@ namespace ARV.ElementViews
                 }
                 foreach(var group in info.Filters.GroupBy(f=>f.FieldName).Where(g=>g.Count()>1))foreach(var filter in group)filter.Name=filter.FieldName+" (фильтр "+(filter.Index+1)+")";
                 info.Parameters.Add(new Choice{Id=-1,Key="",Name="Не заполнять"});
-                info.Parameters.AddRange(schedule.Parameters.Cast<Parameter>().Where(p=>!p.IsReadOnly&&p.StorageType!=StorageType.None&&p.Definition!=null&&p.Id.IntegerValue!=(int)BuiltInParameter.VIEW_NAME)
-                    .OrderBy(p=>p.Definition.Name,Algorithms.NameComparer).Select(p=>new Choice{Id=p.Id.IntegerValue,Name=p.Definition.Name,Key=p.StorageType.ToString()}));
+                info.Parameters.AddRange(schedule.Parameters.Cast<Parameter>().Where(p=>!p.IsReadOnly&&p.StorageType!=StorageType.None&&p.Definition!=null&&p.Id.GetIdValue()!=(int)BuiltInParameter.VIEW_NAME)
+                    .OrderBy(p=>p.Definition.Name,Algorithms.NameComparer).Select(p=>new Choice{Id=p.Id.GetIdValue(),Name=p.Definition.Name,Key=p.StorageType.ToString()}));
                 catalog.Schedules.Add(info);
             }
         }
@@ -44,7 +44,7 @@ namespace ARV.ElementViews
             if(definition.CanFilterBySubstring(field.FieldId))return "String";
             foreach(var data in catalog.Elements)
             {
-                var element=doc.GetElement(new ElementId(data.Id));
+                var element=doc.GetElement(ARV.Common.ElementIds.Create(data.Id));
                 foreach(var owner in new[]{element,element==null?null:doc.GetElement(element.GetTypeId())}.Where(e=>e!=null))
                 {
                     var parameter=owner.Parameters.Cast<Parameter>().FirstOrDefault(p=>p.Id==field.ParameterId);

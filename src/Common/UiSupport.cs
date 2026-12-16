@@ -14,6 +14,13 @@ namespace ARV.Common
 
         public static void Initialize(Window window)
         {
+            window.PreviewKeyDown+=(sender,args)=>
+            {
+                if(args.Key!=System.Windows.Input.Key.F1||!FinishHelpLink.ForTitle(window.Title))return;
+                args.Handled=true;
+                try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(FinishHelpLink.Url){UseShellExecute=true});}
+                catch(Exception ex){MessageBox.Show(window,"Не удалось открыть справку: "+ex.Message,"ARV — Справка",MessageBoxButton.OK,MessageBoxImage.Information);}
+            };
             window.WindowStartupLocation = WindowStartupLocation.Manual;
             window.SourceInitialized += (sender, args) =>
             {
@@ -28,6 +35,12 @@ namespace ARV.Common
             window.AddHandler(System.Windows.Controls.Primitives.ToggleButton.UncheckedEvent, new RoutedEventHandler((sender, args) => ClearError(window)));
             window.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler((sender, args) => ClearError(window)));
             window.AddHandler(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent, new SelectionChangedEventHandler((sender, args) => ClearError(window)));
+        }
+
+        public static void LimitList(FrameworkElement list,FrameworkElement viewport,double reserved=0)
+        {
+            Action update=()=>{if(viewport.ActualHeight>0){double limit=Math.Max(40,viewport.ActualHeight-reserved);list.MinHeight=Math.Min(list.MinHeight,limit);list.MaxHeight=limit;}};
+            viewport.SizeChanged+=(sender,args)=>update();viewport.Loaded+=(sender,args)=>update();
         }
 
         public static void Error(Window window, Control field, string message)

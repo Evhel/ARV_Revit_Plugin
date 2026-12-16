@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Windows.Interop;
 using Autodesk.Revit.Attributes;
@@ -25,7 +25,7 @@ namespace ARV.ElementViews
                 var selected=ui.Selection.GetElementIds().Select(doc.GetElement).ToList();
                 if(!selected.Any(CatalogBuilder.IsSupported))
                     selected=ui.Selection.PickObjects(ObjectType.Element,new ModelFilter(),"Выберите элементы для создания видов и нажмите «Готово». Esc — отмена.")
-                        .Select(doc.GetElement).GroupBy(e=>e.Id.IntegerValue).Select(g=>g.First()).ToList();
+                        .Select(doc.GetElement).GroupBy(e=>e.Id.GetIdValue()).Select(g=>g.First()).ToList();
                 var catalog=CatalogBuilder.Build(doc,selected);
                 if(catalog.Elements.Count==0) {TaskDialog.Show("ARV — Виды элемента","Нет подходящих элементов модели.");return Result.Cancelled;}
                 if(catalog.SectionTypes.Count==0) {TaskDialog.Show("ARV — Виды элемента","В проекте нет типа вида семейства «Разрез».");return Result.Cancelled;}

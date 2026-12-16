@@ -1,4 +1,9 @@
-﻿using System;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Globalization;
 using Autodesk.Revit.DB;
 using ARV.Common;
@@ -33,12 +38,12 @@ namespace ARV.ElementViews
         }
         internal static ElementId Reference(Document doc,string raw)
         {
-            if(raw!=null&&raw.StartsWith("E:",StringComparison.Ordinal)&&int.TryParse(raw.Substring(2),out int value)&&doc.GetElement(new ElementId(value))!=null)return new ElementId(value);
+            if(raw!=null&&raw.StartsWith("E:",StringComparison.Ordinal)&&ArvId.TryParse(raw.Substring(2),out ArvId value)&&doc.GetElement(ARV.Common.ElementIds.Create(value))!=null)return ARV.Common.ElementIds.Create(value);
             throw new InvalidOperationException("Целевой параметр хранит ссылку на элемент. Выбранный параметр марки не содержит совместимого ElementId.");
         }
         internal static string Signature(ScheduleFilter filter)
         {
-            string value=filter.IsStringValue?"S:"+filter.GetStringValue():filter.IsIntegerValue?"I:"+filter.GetIntegerValue():filter.IsDoubleValue?"D:"+filter.GetDoubleValue().ToString("R",CultureInfo.InvariantCulture):filter.IsElementIdValue?"E:"+filter.GetElementIdValue().IntegerValue:"null";
+            string value=filter.IsStringValue?"S:"+filter.GetStringValue():filter.IsIntegerValue?"I:"+filter.GetIntegerValue():filter.IsDoubleValue?"D:"+filter.GetDoubleValue().ToString("R",CultureInfo.InvariantCulture):filter.IsElementIdValue?"E:"+filter.GetElementIdValue().GetIdValue():"null";
             return filter.FieldId.IntegerValue+":"+filter.FilterType+":"+value;
         }
         internal static void Verify(ScheduleDefinition definition,string[] original,int changedIndex,ScheduleFilter replacement)

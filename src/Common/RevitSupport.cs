@@ -17,6 +17,12 @@ namespace ARV.Common
 
     public static class RevitSupport
     {
+#if REVIT2024
+        public const string TargetYear = "2024";
+#else
+        public const string TargetYear = "2022";
+#endif
+
         public static bool TryProject(ExternalCommandData data, out UIDocument uidoc, out Document doc)
         {
             uidoc = data.Application.ActiveUIDocument;
@@ -59,5 +65,25 @@ namespace ARV.Common
             if (transaction.Commit() != TransactionStatus.Committed)
                 throw new InvalidOperationException("Revit не подтвердил изменения. Операция не завершена.");
         }
+    }
+
+    // Revit 2024 uses Int64 IDs. The 2022 build retains its original numeric types.
+    internal static class ElementIds
+    {
+#if REVIT2024
+        internal static long GetIdValue(this ElementId id) => id.Value;
+        internal static ElementId Create(long value) => new ElementId(value);
+        internal static FilterRule StringEquals(ElementId id, string value, bool caseSensitive) => ParameterFilterRuleFactory.CreateEqualsRule(id, value);
+        internal static FilterRule StringBegins(ElementId id, string value, bool caseSensitive) => ParameterFilterRuleFactory.CreateBeginsWithRule(id, value);
+        internal static SlabShapeEditor ShapeEditor(Floor floor) => floor.GetSlabShapeEditor();
+#else
+        internal static int GetIdValue(this ElementId id) => id.IntegerValue;
+        internal static ElementId Create(long value) => new ElementId(checked((int)value));
+        internal static FilterRule StringEquals(ElementId id, string value, bool caseSensitive) => ParameterFilterRuleFactory.CreateEqualsRule(id, value, caseSensitive);
+        internal static FilterRule StringBegins(ElementId id, string value, bool caseSensitive) => ParameterFilterRuleFactory.CreateBeginsWithRule(id, value, caseSensitive);
+        internal static SlabShapeEditor ShapeEditor(Floor floor) => floor.SlabShapeEditor;
+#endif
+        internal static ElementId Create(BuiltInCategory value) => new ElementId(value);
+        internal static ElementId Create(BuiltInParameter value) => new ElementId(value);
     }
 }

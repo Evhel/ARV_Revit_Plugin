@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -76,6 +76,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Class1.cs" />
+    <Compile Include="RibbonCaption.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -84,6 +85,9 @@
     <Resource Include="Images\ARV.png" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Images\ModelsToTemplates.png"/><None Include="Images\ModelsToTemplates.svg"/>
+    <Content Include="Images\LayerFlag.png" /><Content Include="Images\LayerFlagUpdate.png" /><None Include="Images\LayerFlagUpdate.svg" /><Content Include="Images\LayerFlagSettings.png" />
+    <None Include="Images\LayerFlag.svg" /><None Include="Images\LayerFlagSettings.svg" />
     <Content Include="Images\CopyView.png" />
     <Content Include="Images\FinishWall.png" />
     <Content Include="Images\HideKat.png" />
@@ -103,5 +107,66 @@
     <Compile Include="..\Common\Algorithms.cs"><Link>Common\Algorithms.cs</Link></Compile>
     <Compile Include="..\Common\RevitSupport.cs"><Link>Common\RevitSupport.cs</Link></Compile>
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="Images\RebarConstraints.png"/><None Include="Images\RebarConstraints.svg"/>
+    <Content Include="Images\RebarHostColor.png"/><None Include="Images\RebarHostColor.svg"/>
+    <Content Include="Images\Analytical.png"/><None Include="Images\Analytical.svg"/>
+    <Content Include="Images\SelectionFilter.png"/><None Include="Images\SelectionFilter.svg"/>
+    <Content Include="Images\Duplicates.png"/><None Include="Images\Duplicates.svg"/>
+    <Content Include="Images\ParameterBrush.png"/><None Include="Images\ParameterBrush.svg"/>
+    <Content Include="Images\ColorParameters.png"/><None Include="Images\ColorParameters.svg"/>
+    <Content Include="Images\Signatures.png"/><None Include="Images\Signatures.svg"/>
+    <Content Include="Images\WallFinish.png"/><None Include="Images\WallFinish.svg"/>
+    <Content Include="Images\CeilingFinish.png"/><None Include="Images\CeilingFinish.svg"/>
+    <Content Include="Images\FinishCheck.png"/><None Include="Images\FinishCheck.svg"/><Content Include="Images\FloorSchedule.png"/><None Include="Images\FloorSchedule.svg"/>
+    <Content Include="Images\FloorFinish.png"/><None Include="Images\FloorFinish.svg"/>
+    <Content Include="Images\Plinth.png"/><None Include="Images\Plinth.svg"/>
+    <Content Include="Images\RoomTagCorner.png"/><None Include="Images\RoomTagCorner.svg"/>
+    <Content Include="Images\RoomHeight.png"/><None Include="Images\RoomHeight.svg"/>
+    <Content Include="Images\MasonryDimensions.png"/><None Include="Images\MasonryDimensions.svg"/>
+    <Content Include="Images\RoomElevations.png"/><None Include="Images\RoomElevations.svg"/>
+    <Content Include="Images\WindowsViews.png"/><None Include="Images\WindowsViews.svg"/>
+    <Content Include="Images\DoorsViews.png"/><None Include="Images\DoorsViews.svg"/>
+    <Content Include="Images\CurtainViews.png"/><None Include="Images\CurtainViews.svg"/>
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="..\Productivity\Productivity.csproj"><Project>{906E2380-7E42-494D-A91A-22E533F305DB}</Project><Name>Productivity</Name><Private>False</Private></ProjectReference></ItemGroup>
+  <ItemGroup>
+    <Content Include="Images\AnalyticalOff.png" />
+    <None Include="Images\AnalyticalOff.svg" />
+    <Content Include="Images\AnalyticalOn.png" />
+    <None Include="Images\AnalyticalOn.svg" />
+    <Content Include="Images\Category.png" />
+    <None Include="Images\Category.svg" />
+    <None Include="Images\CopyView.svg" />
+    <Content Include="Images\ElementViews.png" />
+    <None Include="Images\ElementViews.svg" />
+    <None Include="Images\NewSheet.svg" />
+    <Content Include="Images\RebarRelease.png" />
+    <None Include="Images\RebarRelease.svg" />
+    <Content Include="Images\RebarReset.png" />
+    <None Include="Images\RebarReset.svg" />
+    <Content Include="Images\ShowCategory.png" />
+    <None Include="Images\ShowCategory.svg" />
+    <Content Include="Images\ShowSubCategory.png" />
+    <None Include="Images\ShowSubCategory.svg" />
+    <Content Include="Images\SignaturesHide.png" />
+    <None Include="Images\SignaturesHide.svg" />
+    <Content Include="Images\SignaturesShow.png" />
+    <None Include="Images\SignaturesShow.svg" />
+    <Content Include="Images\SubCategory.png" />
+    <None Include="Images\SubCategory.svg" />
+    <None Include="Images\Worksets.svg" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Images\FoundationWaterproofing.png"/><None Include="Images\FoundationWaterproofing.svg"/><Content Include="Images\DeleteFilters.png"/><None Include="Images\DeleteFilters.svg"/>
+    <Content Include="Images\ResetFinishCheck.png"/><None Include="Images\ResetFinishCheck.svg"/>
+    <Content Include="Images\UpdateRoomNumbers.png"/><None Include="Images\UpdateRoomNumbers.svg"/>
+    <Content Include="Images\UpdateFinishContours.png"/><None Include="Images\UpdateFinishContours.svg"/>
+    <Content Include="Images\CheckFinishWalls.png"/><None Include="Images\CheckFinishWalls.svg"/>
+  </ItemGroup>
+  <ItemGroup><Content Include="Images\FinishChanges.png"/><None Include="Images\FinishChanges.svg"/></ItemGroup>
+  <ItemGroup><Content Include="Images\ConcreteLayer.png"/><None Include="Images\ConcreteLayer.svg"/></ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+
+  <ItemGroup><Compile Include="..\Common\FinishHelpLink.cs"><Link>Common\FinishHelpLink.cs</Link></Compile></ItemGroup>
 </Project>

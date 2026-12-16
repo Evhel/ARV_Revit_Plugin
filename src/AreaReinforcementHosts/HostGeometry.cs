@@ -1,4 +1,10 @@
-﻿using System;
+using ARV.Common;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
@@ -30,7 +36,7 @@ namespace ARV.AreaReinforcementHosts
         {
             var lower = HostMatchingMath.LowerPointIndices(area.Samples.Select(p => p.Z).ToList(), Tolerance)
                 .Select(i => area.Samples[i]).ToList();
-            var matches = new List<int>();
+            var matches = new List<ArvId>();
             foreach (var wall in candidates)
             {
                 // Проверяем ТОЛЬКО низ. Верх контура может находиться выше стены.
@@ -38,9 +44,9 @@ namespace ARV.AreaReinforcementHosts
                 if (box == null || lower.Any(p => !InBox(box, p))) continue;
                 var solids = GetSolids(wall.get_Geometry(new Options { DetailLevel = ViewDetailLevel.Fine })).ToList();
                 if (solids.Count == 0) continue;
-                if (lower.All(p => IsInside(solids, p, area.Normal, area.Center))) matches.Add(wall.Id.IntegerValue);
+                if (lower.All(p => IsInside(solids, p, area.Normal, area.Center))) matches.Add(wall.Id.GetIdValue());
             }
-            return doc.GetElement(new ElementId(HostMatchingMath.UniqueHost(matches)));
+            return doc.GetElement(ARV.Common.ElementIds.Create(HostMatchingMath.UniqueHost(matches)));
         }
 
         private static bool InBox(BoundingBoxXYZ box, XYZ point)

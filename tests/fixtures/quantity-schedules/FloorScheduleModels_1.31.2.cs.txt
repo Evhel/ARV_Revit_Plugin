@@ -1,0 +1,31 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+namespace ARV.Productivity
+{
+    public sealed class FloorNumberItem
+    {public string Id {get;set;} public string Type {get;set;} public string Number {get;set;}}
+    public static class FloorNumberLists
+    {
+        private static IEnumerable<string> Numbers(string value)=>(value??"").Split(new[]{',',';','\r','\n'},StringSplitOptions.RemoveEmptyEntries).Select(n=>n.Trim()).Where(n=>n.Length>0);
+        public static Dictionary<string,string> Build(IEnumerable<FloorNumberItem> floors)
+        {
+            var result=new Dictionary<string,string>();
+            foreach(var group in floors.Where(f=>Numbers(f.Number).Any()).GroupBy(f=>f.Type,StringComparer.Ordinal))
+            {
+                var numbers=group.SelectMany(f=>Numbers(f.Number)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                numbers.Sort(ToolMath.CompareValues);string text=string.Join(", ",numbers);
+                foreach(var floor in group)result[floor.Id]=text;
+            }
+            return result;
+        }
+    }
+    public sealed class FloorScheduleCatalog
+    {
+        public List<WFChoice> Levels {get;set;}=new List<WFChoice>();
+        public List<WFParameter> Sources {get;set;}=new List<WFParameter>();
+        public List<WFParameter> Targets {get;set;}=new List<WFParameter>();
+    }
+    public sealed class FloorScheduleOptions
+    {public int Scope;public string LevelUid;public WFParameter Source;public WFParameter Target;}
+}

@@ -1,4 +1,9 @@
-﻿using System;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -8,14 +13,14 @@ namespace ARV.ElementViews
 {
     public sealed class Choice
     {
-        public int Id {get;set;}
+        public ArvId Id {get;set;}
         public string Key {get;set;}
         public string Name {get;set;}
         public override string ToString() => Name;
     }
     public sealed class ElementData
     {
-        public int Id;
+        public ArvId Id;
         public string Name, OrientationNote;
         public Point3[] Corners;
         public Point3 AxisX, AxisY;
@@ -43,7 +48,7 @@ namespace ARV.ElementViews
     public sealed class ViewRow : INotifyPropertyChanged
     {
         private string prefix,suffix,token,offset,titleSuffix,detailNumber,side="100",above="100",below="100";
-        private int templateId=-1,viewportTypeId=-1;
+        private ArvId templateId=-1,viewportTypeId=-1;
         private bool enabled;
         public int Number {get;set;}
         public string Kind {get;set;}
@@ -61,8 +66,9 @@ namespace ARV.ElementViews
         public string OffsetText {get=>offset;set{offset=value;Changed();}}
         public List<Choice> Templates {get;set;}
         public List<Choice> ViewportTypes {get;set;}
-        public int TemplateId {get=>templateId;set{templateId=value;Changed();}}
-        public int ViewportTypeId {get=>viewportTypeId;set{viewportTypeId=value;Changed();}}
+        public ArvId TemplateId {get=>templateId;set{templateId=value;Changed();}}
+        public ArvId ViewportTypeId {get=>viewportTypeId;set{viewportTypeId=value;Changed();}}
+        public string TitlePreview => ElementViewMath.SheetTitle(TitleSuffix,Token);
         public string Preview { get { try{return ElementViewMath.Name(Prefix,Token,Suffix);}catch(ArgumentException){return "—";} } }
         public event PropertyChangedEventHandler PropertyChanged;
         private void Changed() {PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(null));}
@@ -72,7 +78,7 @@ namespace ARV.ElementViews
         public string Kind,Label,Prefix,Suffix,TitleSuffix,DetailNumber;
         public int Number;
         public double OffsetMm,SideMm,AboveMm,BelowMm;
-        public int TemplateId,ViewportTypeId;
+        public ArvId TemplateId,ViewportTypeId;
     }
     public sealed class Options
     {
@@ -80,7 +86,7 @@ namespace ARV.ElementViews
         public bool Unique,CreateSheet,UseLayout;
         public int LayoutRows=2,LayoutColumns=3;
         public int[] LayoutCells;
-        public int SectionTypeId,TitleBlockId;
+        public ArvId SectionTypeId,TitleBlockId;
         public double SheetLeftMm=20,SheetTopMm=20,SheetGapMm=10;
         public List<ViewRequest> Views=new List<ViewRequest>();
         public List<ScheduleRequest> Schedules=new List<ScheduleRequest>();

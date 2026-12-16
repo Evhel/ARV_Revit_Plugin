@@ -10,11 +10,13 @@ namespace HideCategory
 {
     public partial class UserWindRoom : Window
     {
+        private readonly bool show;
         private List<Category> categories;
         public ElementId SelectedCategoryId { get; private set; }
-        public UserWindRoom(UIApplication app)
+        public UserWindRoom(UIApplication app,bool show=false)
         {
             InitializeComponent();
+            this.show=show;if(show){Title="ARV — Показать подкатегорию";HeadingText.Text="Показать подкатегорию";ScopeText.Text="Подкатегория будет показана во всех подходящих видах и шаблонах.";OkButton.Content="Показать";}
             ARV.Common.UiSupport.Initialize(this);
             new System.Windows.Interop.WindowInteropHelper(this) { Owner = app.MainWindowHandle };
             WindowStartupLocation = WindowStartupLocation.Manual;
@@ -38,7 +40,7 @@ namespace HideCategory
         {
             var sub = SubCategoryComboBox.SelectedItem as Category;
             if (sub == null) { ARV.Common.UiSupport.Error(this, SubCategoryComboBox, "Выберите доступную подкатегорию."); return; }
-            if (MessageBox.Show(this, $"Скрыть подкатегорию «{sub.Name}» во всех подходящих видах и шаблонах?", "Графика ARV",
+            if (MessageBox.Show(this, $"{(show?"Показать":"Скрыть")} подкатегорию «{sub.Name}» во всех подходящих видах и шаблонах?", "Графика ARV",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             SelectedCategoryId = sub.Id;
             DialogResult = true;

@@ -1,11 +1,11 @@
-﻿[
+[
   {
     "project": "WallStartSchedule",
     "file": "MainWindow.xaml",
     "cls": "WallStartSchedule.MainWindow",
     "title": "Черновая отделка",
     "width": 540,
-    "height": 760
+    "height": 390
   },
   {
     "project": "FinishingSchedulePlugin",
@@ -13,39 +13,39 @@
     "cls": "FinishingSchedulePlugin.MainWindow",
     "title": "Чистовая отделка",
     "width": 540,
-    "height": 500
+    "height": 290
   },
   {
     "project": "CreateBlankSheetsPlugin",
     "file": "MainWindow.xaml",
     "cls": "CreateBlankSheetsPlugin.MainWindow",
     "title": "Создать чистые листы",
-    "width": 540,
-    "height": 440
+    "width": 520,
+    "height": 300
   },
   {
     "project": "HideCategory",
     "file": "UserWindRoom.xaml",
     "cls": "HideCategory.UserWindRoom",
     "title": "Скрыть категорию",
-    "width": 540,
-    "height": 410
+    "width": 520,
+    "height": 310
   },
   {
     "project": "HideSubCategory",
     "file": "UserWindRoom.xaml",
     "cls": "HideCategory.UserWindRoom",
     "title": "Скрыть подкатегорию",
-    "width": 540,
-    "height": 500
+    "width": 520,
+    "height": 365
   },
   {
     "project": "CopyViewsWithRename",
     "file": "CopyViewsWindow.xaml",
     "cls": "CopyViewsWithRename.CopyViewsWindow",
     "title": "Копировать виды",
-    "width": 700,
-    "height": 790
+    "width": 760,
+    "height": 520
   },
   {
     "project": "PlaceViewsOnSheet",
@@ -60,24 +60,24 @@
     "file": "SettingsWindow.xaml",
     "cls": "AdjustCropToBreakLines.SettingsWindow",
     "title": "Обрезать виды",
-    "width": 620,
-    "height": 540
+    "width": 560,
+    "height": 400
   },
   {
     "project": "ViewNumberingPlugin",
     "file": "NumberingDialog.xaml",
     "cls": "ViewNumberingPlugin.NumberingDialog",
     "title": "Нумерация видов",
-    "width": 540,
-    "height": 480
+    "width": 480,
+    "height": 390
   },
   {
     "project": "OriginRelocator",
     "file": "RelocationWindow.xaml",
     "cls": "Arv.OriginRelocator.RelocationWindow",
     "title": "Перенос проекта в 0,0",
-    "width": 700,
-    "height": 670,
+    "width": 660,
+    "height": 515,
     "defaultAction": false
   },
   {
@@ -85,8 +85,8 @@
     "file": "ReportWindow.xaml",
     "cls": "ARV.AreaReinforcementHosts.ReportWindow",
     "title": "Основы армирования",
-    "width": 880,
-    "height": 382,
+    "width": 760,
+    "height": 380,
     "report": true
   },
   {
@@ -94,17 +94,26 @@
     "file": "MainWindow.xaml",
     "cls": "ARV.ElementViews.MainWindow",
     "title": "Создать виды элемента",
-    "width": 1180,
-    "height": 710
+    "width": 1120,
+    "height": 620
   },
   {
     "project": "ElementViews",
     "file": "ReportWindow.xaml",
     "cls": "ARV.ElementViews.ReportWindow",
     "title": "Виды элемента — итоги",
-    "width": 780,
-    "height": 460,
+    "width": 760,
+    "height": 380,
     "report": true,
     "renderName": "ElementViewsReport"
+  },
+  {
+    "project": "LayerFlag",
+    "file": "SettingsWindow.xaml",
+    "cls": "ARV.LayerFlag.SettingsWindow",
+    "title": "Настройки флажка",
+    "width": 660,
+    "height": 570,
+    "renderName": "LayerFlag-settings"
   }
 ]

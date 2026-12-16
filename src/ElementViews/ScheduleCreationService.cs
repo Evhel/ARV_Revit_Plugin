@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -29,7 +29,7 @@ namespace ARV.ElementViews
                     stage.Start();
                     try
                     {
-                        var source=doc.GetElement(new ElementId(request.SourceId)) as ViewSchedule;
+                        var source=doc.GetElement(ARV.Common.ElementIds.Create(request.SourceId)) as ViewSchedule;
                         if(source==null||source.IsTemplate||source.IsTitleblockRevisionSchedule||source.IsInternalKeynoteSchedule)throw new InvalidOperationException("Исходная спецификация недоступна.");
                         if(!request.Copy)
                         {
@@ -54,8 +54,8 @@ namespace ARV.ElementViews
                         Parameter parameter=null;object expected=null;
                         if(request.ViewParameterId!=-1)
                         {
-                            parameter=copy.Parameters.Cast<Parameter>().FirstOrDefault(p=>p.Id.IntegerValue==request.ViewParameterId&&p.Definition.Name==request.ViewParameterName);
-                            if(parameter==null||parameter.IsReadOnly||parameter.Id.IntegerValue==(int)BuiltInParameter.VIEW_NAME)throw new InvalidOperationException("Параметр экземпляра вида недоступен для записи.");
+                            parameter=copy.Parameters.Cast<Parameter>().FirstOrDefault(p=>p.Id.GetIdValue()==request.ViewParameterId&&p.Definition.Name==request.ViewParameterName);
+                            if(parameter==null||parameter.IsReadOnly||parameter.Id.GetIdValue()==(int)BuiltInParameter.VIEW_NAME)throw new InvalidOperationException("Параметр экземпляра вида недоступен для записи.");
                             expected=WriteParameter(doc,parameter,token,raw);
                         }
                         doc.Regenerate();
@@ -121,7 +121,7 @@ namespace ARV.ElementViews
                         catch(Exception ex){if(one.GetStatus()==TransactionStatus.Started)one.RollBack();warnings.Add("Спецификация "+schedule.Request.Number+" не размещена: "+ex.Message);}
                     }
                     var numbers=data.Select(s=>s.Request.Number).ToArray();var cells=options.ScheduleCells.Select(n=>numbers.Contains(n)?n:0).ToArray();
-                    var positions=ScheduleLayoutMath.PackRight(bounds,numbers,cells,options.ScheduleGapMm/304.8);
+                    var positions=ScheduleLayoutMath.PackRight(bounds,numbers,cells,options.ScheduleGapMm/304.8,data.Select(s=>s.Request.DownMm/304.8).ToArray());
                     for(int i=0;i<instances.Count;i++)
                     {
                         var b=bounds[i];var p=positions[i];

@@ -1,4 +1,4 @@
-﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="CreateBlankSheetsPlugin.MainWindow" Title="ARV — Создать чистые листы" Width="540" Height="440" MinWidth="440" MinHeight="300" WindowStartupLocation="Manual" ResizeMode="CanResizeWithGrip" ShowInTaskbar="False" Style="{DynamicResource Arv.DialogWindow}">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="CreateBlankSheetsPlugin.MainWindow" Title="ARV — Создать листы" Width="520" Height="300" MinWidth="320" MinHeight="230" WindowStartupLocation="Manual" ResizeMode="NoResize" ShowInTaskbar="False" Style="{DynamicResource Arv.DialogWindow}">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -12,34 +12,32 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Grid Grid.Row="0" Margin="24,24,24,16">
+        <Grid Grid.Row="0" Margin="12,12,12,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="32"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Image Source="/CreateBlankSheetsPlugin;component/Common/Command.png" Width="32" Height="32" VerticalAlignment="Top"/>
             <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                <TextBlock Text="Создать чистые листы" Style="{StaticResource Arv.Heading}" TextWrapping="Wrap"/>
+                <TextBlock Text="Создать листы" Style="{StaticResource Arv.Heading}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="ContextText" Text="Выберите количество листов и основную надпись." Style="{StaticResource Arv.HelpText}" Margin="0,6,0,0"/>
             </StackPanel>
         </Grid>
-        <ScrollViewer x:Name="BodyScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,0,24,0" Focusable="False">
-            <StackPanel>
-                <Border Style="{StaticResource Arv.Card}" Margin="0,0,0,16">
+        <Border x:Name="BodyScroll" Grid.Row="1" Padding="12,0,12,0"><StackPanel>
+                <Border Style="{StaticResource Arv.Card}" Margin="0,0,0,8">
                     <StackPanel>
-                        <StackPanel Margin="0,0,0,16">
+                        <StackPanel Margin="0,0,0,8">
                             <Label Content="Количество листов" Target="{Binding ElementName=SheetCountTextBox}" Style="{StaticResource Arv.InputLabel}"/>
-                            <TextBox x:Name="SheetCountTextBox" Text="1" PreviewTextInput="SheetCountTextBox_PreviewTextInput"/>
+                            <TextBox x:Name="SheetCountTextBox" Text="1" PreviewTextInput="SheetCountTextBox_PreviewTextInput" Width="100" HorizontalAlignment="Left"/>
                         </StackPanel>
-                        <StackPanel Margin="0,0,0,16">
+                        <StackPanel Margin="0,0,0,8">
                             <Label Content="Тип основной надписи" Target="{Binding ElementName=TitleBlockComboBox}" Style="{StaticResource Arv.InputLabel}"/>
                             <ComboBox x:Name="TitleBlockComboBox" SelectionChanged="TitleBlockComboBox_SelectionChanged"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </ScrollViewer>
-        <Border Grid.Row="2" BorderBrush="{StaticResource Arv.Border}" BorderThickness="0,1,0,0" Background="White" Padding="24,16">
+        </Border><Border Grid.Row="2" BorderBrush="{StaticResource Arv.Border}" BorderThickness="0,1,0,0" Background="White" Padding="12,8">
             <StackPanel>
                 <TextBlock x:Name="ValidationMessage" TextWrapping="Wrap" Foreground="{StaticResource Arv.Error}" Visibility="Collapsed" Margin="0,0,0,12"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

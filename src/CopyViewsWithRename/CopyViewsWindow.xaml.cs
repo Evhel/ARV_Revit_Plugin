@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -8,6 +8,7 @@ using Autodesk.Revit.DB;
 
 namespace CopyViewsWithRename
 {
+    public sealed class CopyTemplateChoice { public ElementId Id {get;set;} public string Name {get;set;} }
     public partial class CopyViewsWindow : Window
     {
         private List<View> _selectedViews;
@@ -18,7 +19,9 @@ namespace CopyViewsWithRename
         public bool UseReplace { get; private set; }
         public ViewDuplicateOption DuplicateOption { get; private set; }
 
-        public CopyViewsWindow(List<View> selectedViews)
+        public ElementId SelectedTemplateId {get;private set;} = ElementId.InvalidElementId;
+
+        public CopyViewsWindow(List<View> selectedViews,List<CopyTemplateChoice> templates=null)
         {
             InitializeComponent();
             ARV.Common.UiSupport.Initialize(this);
@@ -33,6 +36,18 @@ namespace CopyViewsWithRename
             UseReplaceCheckBox.Checked += UseReplaceChecked;
             UseReplaceCheckBox.Unchecked += UseReplaceUnchecked;
             CopiesTextBox.TextChanged += (sender, args) => UpdatePreview();
+            TemplateComboBox.ItemsSource=templates??new List<CopyTemplateChoice>();TemplateComboBox.SelectedIndex=0;
+            ApplyTemplateCheckBox.Checked+=(sender,args)=>UpdateTemplateControls();ApplyTemplateCheckBox.Unchecked+=(sender,args)=>UpdateTemplateControls();
+            foreach(var radio in new[]{DuplicateRadioButton,DuplicateWithDetailingRadioButton,DuplicateAsDependentRadioButton})radio.Checked+=(sender,args)=>UpdateTemplateControls();
+            UpdateTemplateControls();
+        }
+
+        private void UpdateTemplateControls()
+        {
+            bool dependent=DuplicateAsDependentRadioButton.IsChecked==true,available=TemplateComboBox.Items.Count>0;
+            ApplyTemplateCheckBox.IsEnabled=available&&!dependent;TemplateComboBox.IsEnabled=available&&!dependent&&ApplyTemplateCheckBox.IsChecked==true;
+            TemplateHintText.Text=dependent?"У зависимых копий шаблон задаётся основным видом.":"Нет шаблонов, подходящих ко всем выбранным видам.";
+            TemplateHintText.Visibility=dependent||!available?System.Windows.Visibility.Visible:System.Windows.Visibility.Collapsed;
         }
 
         private void NumberValidationTextBox(object sender, TextCompositionEventArgs e)
@@ -133,6 +148,13 @@ namespace CopyViewsWithRename
             else if (DuplicateAsDependentRadioButton.IsChecked == true)
                 DuplicateOption = ViewDuplicateOption.AsDependent;
 
+            if(ApplyTemplateCheckBox.IsChecked==true&&ApplyTemplateCheckBox.IsEnabled)
+            {
+                var template=TemplateComboBox.SelectedItem as CopyTemplateChoice;
+                if(template==null){ARV.Common.UiSupport.Error(this,TemplateComboBox,"Выберите шаблон вида.");return;}
+                SelectedTemplateId=template.Id;
+            }
+            else SelectedTemplateId=ElementId.InvalidElementId;
             CopiesCount = copies;
             FindText = FindTextBox.Text;
             ReplaceText = ReplaceTextBox.Text;

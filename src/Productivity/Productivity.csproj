@@ -1,0 +1,55 @@
+﻿<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')"/>
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)'==''">Debug</Configuration><Platform Condition="'$(Platform)'==''">AnyCPU</Platform>
+    <ProjectGuid>{906E2380-7E42-494D-A91A-22E533F305DB}</ProjectGuid><OutputType>Library</OutputType>
+    <RootNamespace>ARV.Productivity</RootNamespace><AssemblyName>Arv.Productivity</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion><PlatformTarget>x64</PlatformTarget><LangVersion>7.3</LangVersion><Deterministic>true</Deterministic>
+    <OutputPath>bin\$(Configuration)\</OutputPath><WarningLevel>4</WarningLevel><DebugType>pdbonly</DebugType>
+    <Optimize Condition="'$(Configuration)'=='Release'">true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System"/><Reference Include="System.Core"/><Reference Include="System.Xaml"/><Reference Include="System.Xml"/><Reference Include="System.Runtime.Serialization"/><Reference Include="System.Windows.Forms"/><Reference Include="System.Drawing"/>
+    <Reference Include="WindowsBase"/><Reference Include="PresentationCore"/><Reference Include="PresentationFramework"/>
+    <Reference Include="RevitAPI"><HintPath>$(RevitApiPath)\RevitAPI.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="RevitAPIUI"><HintPath>$(RevitApiPath)\RevitAPIUI.dll</HintPath><Private>False</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="TemplateBatchSettings.cs"/><Compile Include="ModelsToTemplatesCommand.cs"/>
+    <Compile Include="ModelsToTemplatesWindow.xaml.cs"><DependentUpon>ModelsToTemplatesWindow.xaml</DependentUpon></Compile>
+    <Page Include="ModelsToTemplatesWindow.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Resource Include="..\ARV_Ribbon\Images\ModelsToTemplates.png"><Link>Common\ModelsToTemplates.png</Link></Resource>
+    <Compile Include="FoundationWaterproofingCommand.cs"/><Compile Include="FoundationWaterproofingGeometry.cs"/><Compile Include="FoundationWaterproofingLowerShell.cs"/><Compile Include="FoundationWaterproofingFaceSelection.cs"/><Compile Include="FoundationWaterproofingView.cs"/><Compile Include="FoundationWaterproofingDiagnostics.cs"/><Compile Include="Core.cs"/><Compile Include="ToolWindow.xaml.cs"><DependentUpon>ToolWindow.xaml</DependentUpon></Compile>
+    <Compile Include="ModelTools.cs"/><Compile Include="ColorTools.cs"/><Compile Include="RoomTools.cs"/><Compile Include="RoomTagCornerPlacement.cs"/><Compile Include="DrawingTools.cs"/><Compile Include="MasonryRoomGeometry.cs"/><Compile Include="MasonryPlanIntervals.cs"/><Compile Include="DimensionLane.cs"/><Compile Include="ToolMath.cs"/>
+    <Compile Include="SessionServices.cs"/><Compile Include="ColorCommands.cs"/><Compile Include="DrawingCommands.cs"/>
+    <Compile Include="UpdateRoomNumbersCommand.cs"/><Compile Include="RoomNumberUpdateLogic.cs"/>
+    <Compile Include="DeleteFiltersCommand.cs"/><Compile Include="DeleteFiltersWindow.xaml.cs"><DependentUpon>DeleteFiltersWindow.xaml</DependentUpon></Compile>
+    <Page Include="DeleteFiltersWindow.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Resource Include="..\ARV_Ribbon\Images\DeleteFilters.png"><Link>Common\DeleteFilters.png</Link></Resource>
+    <Compile Include="MaintenanceWindows.cs"/><Compile Include="FinishWallGraphics.cs"/><Compile Include="BrushDuplicateMarkWarnings.cs"/>
+    <Compile Include="FinishMaintenanceCommands.cs"/><Compile Include="FinishFilterOwnership.cs"/><Compile Include="FinishGeometry.cs"/><Compile Include="FinishGeometryMath.cs"/>
+    <Compile Include="FinishCheckCommand.cs"/><Compile Include="FloorScheduleModels.cs"/><Compile Include="FloorScheduleCommand.cs"/><Compile Include="FloorScheduleWindow.xaml.cs"><DependentUpon>FloorScheduleWindow.xaml</DependentUpon></Compile>
+    <Compile Include="WallFinishModels.cs"/><Compile Include="WallFinishCatalog.cs"/><Compile Include="WallFinishCommand.cs"/><Compile Include="FinishWallWorkset.cs"/>
+    <Compile Include="WallFinishWindow.xaml.cs"><DependentUpon>WallFinishWindow.xaml</DependentUpon></Compile>
+    <Compile Include="Properties\AssemblyInfo.cs"/>
+    <Compile Include="..\Common\Algorithms.cs"><Link>Common\Algorithms.cs</Link></Compile>
+    <Compile Include="..\Common\RevitSupport.cs"><Link>Common\RevitSupport.cs</Link></Compile>
+    <Compile Include="..\Common\ReportUi.cs"><Link>Common\ReportUi.cs</Link></Compile>
+    <Compile Include="..\Common\UiSupport.cs"><Link>Common\UiSupport.cs</Link></Compile>
+    <Compile Include="..\Common\SheetMargins.cs"><Link>Common\SheetMargins.cs</Link></Compile>
+    <Resource Include="..\..\assets\icon-standard-20261026\GearUi20.png"><Link>Common\GearUi20.png</Link></Resource>
+    <Resource Include="..\ARV_Ribbon\Images\WallFinish.png"><Link>Common\WallFinish.png</Link></Resource>
+    <Resource Include="..\ARV_Ribbon\Images\FloorFinish.png"><Link>Common\FloorFinish.png</Link></Resource>
+    <Resource Include="..\ARV_Ribbon\Images\FloorSchedule.png"><Link>Common\FloorSchedule.png</Link></Resource>
+    <Resource Include="..\ARV_Ribbon\Images\CeilingFinish.png"><Link>Common\CeilingFinish.png</Link></Resource>
+    <Resource Include="..\ARV_Ribbon\Images\Plinth.png"><Link>Common\Plinth.png</Link></Resource>
+    <Page Include="FloorScheduleWindow.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="WallFinishWindow.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="ToolWindow.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="..\Common\ArvTheme.xaml"><Link>Common\ArvTheme.xaml</Link><Generator>MSBuild:Compile</Generator></Page>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+
+  <ItemGroup><Compile Include="..\Common\FinishHelpLink.cs"><Link>Common\FinishHelpLink.cs</Link></Compile></ItemGroup>
+<ItemGroup><Compile Include="..\Common\ProjectSettingsStore.cs"><Link>Common\ProjectSettingsStore.cs</Link></Compile></ItemGroup>
+</Project>

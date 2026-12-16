@@ -77,7 +77,7 @@ namespace ARV.ElementViews
                 if(!options.CreateSheet)throw new ArgumentException("Для спецификаций включите создание листа на вкладке «Листы».");
                 if(row.Copy&&!row.CanCopy)throw new ArgumentException("Спецификацию нельзя копировать: "+row.Source.Name);
                 if(row.Copy&&(row.Filter==null||(row.Filter.Index>=0&&!row.Filter.Operators.Any(o=>o.Key==row.OperatorKey))))throw new ArgumentException("Выберите фильтр и допустимое условие: строка "+row.Number+".");
-                options.Schedules.Add(new ScheduleRequest{Number=row.Number,SourceId=row.Source.Id,SourceName=row.Source.Name,Copy=row.Copy,
+                options.Schedules.Add(new ScheduleRequest{Number=row.Number,DownMm=MarginValue(row.DownText,"спецификация "+row.Number+" — вниз от предыдущей"),SourceId=row.Source.Id,SourceName=row.Source.Name,Copy=row.Copy,
                     ValueKind=row.Copy?row.Filter?.ValueKind:null,FilterIndex=row.Copy?row.Filter?.Index??-1:-1,FilterName=row.Copy?row.Filter?.FieldName:null,OperatorKey=row.Copy?row.OperatorKey:null,
                     ViewParameterId=row.Copy?row.ViewParameter?.Id??-1:-1,ViewParameterName=row.Copy?row.ViewParameter?.Name:null});
             }
@@ -94,17 +94,18 @@ namespace ARV.ElementViews
         private List<SavedScheduleRow> CaptureScheduleRows()
         {
             if(ScheduleRows.Any(row=>row.Source!=null)&&ReadScheduleCells().All(n=>n==0))FillScheduleLayout_Click(null,null);
-            return ScheduleRows.Select(row=>new SavedScheduleRow{Number=row.Number,Source=row.Source==null?null:new SavedChoice{Id=row.Source.Id,Name=row.Source.Name},Copy=row.Copy,
+            return ScheduleRows.Select(row=>new SavedScheduleRow{Number=row.Number,Down=MarginValue(row.DownText,"спецификация "+row.Number+" — вниз от предыдущей").ToString(System.Globalization.CultureInfo.InvariantCulture),Source=row.Source==null?null:new SavedChoice{Id=row.Source.Id,Name=row.Source.Name},Copy=row.Copy,
                 FilterIndex=row.Filter?.Index??-2,FilterName=row.Filter?.FieldName,OperatorKey=row.OperatorKey,ViewParameter=SavedChoice.From(row.ViewParameter)}).ToList();
         }
         private Action PrepareScheduleSettings(UserSettings saved)
         {
-            if(saved.Version<5)return ()=>{SchedulesGrid.ItemsSource=null;foreach(var row in ScheduleRows){row.Source=null;row.Copy=true;}SetScheduleCells(null);ScheduleGapTextBox.Text="10";SchedulesGrid.ItemsSource=ScheduleRows;};
+            if(saved.Version<5)return ()=>{SchedulesGrid.ItemsSource=null;foreach(var row in ScheduleRows){row.Source=null;row.Copy=true;row.DownText="0";}SetScheduleCells(null);ScheduleGapTextBox.Text="10";SchedulesGrid.ItemsSource=ScheduleRows;};
             if(saved.Schedules==null||saved.Schedules.Count!=10||saved.Schedules.Any(s=>s==null)||saved.Schedules.Select(s=>s.Number).Distinct().Count()!=10)throw new ArgumentException("Неполные настройки спецификаций.");
             MarginValue(saved.ScheduleGap,"между столбцами спецификаций");
             var prepared=ScheduleRows.Select(row=>{
                 var item=saved.Schedules.SingleOrDefault(s=>s.Number==row.Number);
                 if(item==null)throw new ArgumentException("Не найдена строка спецификации "+row.Number);
+                MarginValue(saved.Version<6?"0":item.Down,"спецификация "+row.Number+" — вниз от предыдущей");
                 var source=item.Source==null?null:catalog.Schedules.FirstOrDefault(s=>s.Id==item.Source.Id&&s.Name==item.Source.Name);
                 if(source==null&&item.Source!=null)
                 {
@@ -128,7 +129,7 @@ namespace ARV.ElementViews
             ScheduleLayoutMath.Validate(cells,available);
             return ()=>{
                 SchedulesGrid.ItemsSource=null;
-                foreach(var p in prepared){p.Row.Source=p.Source;p.Row.Copy=p.Saved.Copy;p.Row.RestoreFilter(p.Filter,p.Condition);p.Row.ViewParameter=p.Parameter;}
+                foreach(var p in prepared){p.Row.Source=p.Source;p.Row.Copy=p.Saved.Copy;p.Row.DownText=saved.Version<6?"0":p.Saved.Down;p.Row.RestoreFilter(p.Filter,p.Condition);p.Row.ViewParameter=p.Parameter;}
                 SetScheduleCells(cells);ScheduleGapTextBox.Text=saved.ScheduleGap;SchedulesGrid.ItemsSource=ScheduleRows;
             };
         }

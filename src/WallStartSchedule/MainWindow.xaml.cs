@@ -1,3 +1,4 @@
+using ARV.Common;
 using Autodesk.Revit.DB;
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,7 @@ namespace WallStartSchedule
 
         public Dictionary<int, ElementId> SelectedFinishTypes { get; private set; }
         public double AreaCoefficient { get; private set; }
+        public bool SettingsSaved { get; private set; }
 
         public MainWindow(Document doc)
         {
@@ -31,20 +33,45 @@ namespace WallStartSchedule
             LoadGroupValues();
             InitializeFilterComboBox();
             InitializeComboBoxes();
+            RestoreSettings();
 
             // Центрируем окно относительно Revit
             WindowStartupLocation = WindowStartupLocation.Manual;
         }
 
+        private void RestoreSettings()
+        {
+            try
+            {
+                var saved=RoughSettingsStore.Read(_doc);if(saved==null)return;
+                CoefficientTextBox.Text=saved.Reserve.ToString(System.Globalization.CultureInfo.CurrentCulture);
+                FilterComboBox.SelectedItem=FilterComboBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i=>(i.Tag as string??"")==saved.Group)??FilterComboBox.Items[0];
+                var boxes=new[]{ComboBox1,ComboBox2,ComboBox3,ComboBox4,ComboBox5};
+                for(int i=0;i<5;i++)boxes[i].SelectedItem=boxes[i].Items.Cast<ComboBoxItem>().FirstOrDefault(item=>(item.Tag as ElementType)?.UniqueId==saved.Types[i])??boxes[i].Items[0];
+            }
+            catch(Exception ex){StatusText.Text="Настройки не загружены: "+ex.Message;}
+        }
+        private void SaveButton_Click(object sender,RoutedEventArgs e)
+        {
+            if(!ARV.Common.Algorithms.TryNumber(CoefficientTextBox.Text,out double coefficient)||coefficient<0||coefficient>100){ARV.Common.UiSupport.Error(this,CoefficientTextBox,"Введите коэффициент от 0 до 100.");return;}
+            try
+            {
+                var boxes=new[]{ComboBox1,ComboBox2,ComboBox3,ComboBox4,ComboBox5};
+                var types=boxes.Select(b=>((b.SelectedItem as ComboBoxItem)?.Tag as ElementType)?.UniqueId??"").ToArray();
+                if(types.Where(t=>t.Length>0).Distinct().Count()!=types.Count(t=>t.Length>0))throw new InvalidOperationException("Один тип стены выбран в нескольких столбцах.");
+                RoughSettingsStore.Save(_doc,new RoughSettings{Group=(FilterComboBox.SelectedItem as ComboBoxItem)?.Tag as string??"",Reserve=coefficient,Types=types});SettingsSaved=true;StatusText.Text="Настройки записаны в проект. Сохраните RVT.";
+            }
+            catch(Exception ex){ARV.Common.UiSupport.Error(this,null,ex.Message);}
+        }
         private void LoadWallTypes()
         {
             try
             {
                 FilteredElementCollector collector = new FilteredElementCollector(_doc);
-                collector.OfCategory(BuiltInCategory.OST_Walls);
-                collector.WhereElementIsElementType();
+                collector.OfClass(typeof(Wall));
+                collector.WhereElementIsNotElementType();
 
-                _allWallTypes = collector.Cast<ElementType>()
+                _allWallTypes = collector.Cast<Wall>().Select(w=>w.GetTypeId()).Distinct().Select(_doc.GetElement).OfType<ElementType>()
                     .Where(w => w.Name != null && !string.IsNullOrEmpty(w.Name))
                     .OrderBy(w => w.Name)
                     .ToList();
@@ -104,7 +131,7 @@ namespace WallStartSchedule
                 FilterComboBox.Items.Add(new ComboBoxItem { Content = group, Tag = group });
             }
 
-            FilterComboBox.SelectedIndex = 0;
+            FilterComboBox.SelectedItem = FilterComboBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string) == "Черновая отделка стен") ?? FilterComboBox.Items[0];
         }
 
         private void InitializeComboBoxes()
@@ -229,7 +256,7 @@ namespace WallStartSchedule
                 return;
             }
 
-            if (SelectedFinishTypes.Values.Select(id => id.IntegerValue).Distinct().Count() != SelectedFinishTypes.Count)
+            if (SelectedFinishTypes.Values.Select(id => id.GetIdValue()).Distinct().Count() != SelectedFinishTypes.Count)
             { ARV.Common.UiSupport.Error(this, ComboBox1, "Один тип стены выбран в нескольких колонках."); return; }
             this.DialogResult = true;
             this.Close();

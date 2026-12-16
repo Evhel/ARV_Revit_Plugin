@@ -1,4 +1,9 @@
-﻿using System;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -18,7 +23,7 @@ namespace ARV.ElementViews
     }
     public sealed class ElementCandidate
     {
-        public int Id;
+        public ArvId Id;
         public double Z, X, Y;
         public string Value, GroupKey;
     }

@@ -18,7 +18,7 @@ namespace WorksetViewsPlugin
                 if (!RevitSupport.TryProject(data, out UIDocument uidoc, out Document doc)) return Result.Cancelled;
                 if (!doc.IsWorkshared)
                 {
-                    TaskDialog.Show("Рабочие наборы", "В проекте не включена совместная работа.");
+                    TaskDialog.Show("3D по РН", "В проекте не включена совместная работа.");
                     return Result.Cancelled;
                 }
                 var worksets = new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset).ToWorksets()
@@ -30,7 +30,7 @@ namespace WorksetViewsPlugin
                 var names = new HashSet<string>(new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>().Select(v => v.Name), StringComparer.OrdinalIgnoreCase);
                 var errors = new List<string>();
                 int created = 0;
-                using (var transaction = new Transaction(doc, "3D-виды по рабочим наборам"))
+                using (var transaction = new Transaction(doc, "3D по РН"))
                 {
                     transaction.Start();
                     foreach (var workset in worksets)
@@ -61,7 +61,7 @@ namespace WorksetViewsPlugin
                     if (created == 0) { transaction.RollBack(); throw new InvalidOperationException(string.Join("\n", errors)); }
                     RevitSupport.Commit(transaction);
                 }
-                TaskDialog.Show("Рабочие наборы", $"Создано: {created}. Пропущено: {errors.Count}.\n" + string.Join("\n", errors));
+                TaskDialog.Show("3D по РН", $"Создано: {created}. Пропущено: {errors.Count}.\n" + string.Join("\n", errors));
                 return Result.Succeeded;
             }
             catch (Exception ex) { message = ex.Message; return Result.Failed; }

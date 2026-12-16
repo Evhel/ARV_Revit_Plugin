@@ -1,4 +1,9 @@
-﻿using System;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -20,7 +25,7 @@ namespace ARV.AreaReinforcementHosts
             return distanceToStart + distanceToEnd <= segmentLength + 2 * tolerance;
         }
 
-        public static int UniqueHost(IEnumerable<int> matches)
+        public static ArvId UniqueHost(IEnumerable<ArvId> matches)
         {
             var ids = matches.Distinct().Take(2).ToList();
             if (ids.Count == 0) throw new InvalidOperationException("Нижняя граница не найдена внутри подходящей стены выбранного этажа.");

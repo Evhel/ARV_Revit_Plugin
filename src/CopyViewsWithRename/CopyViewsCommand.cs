@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.Attributes;
@@ -23,7 +23,8 @@ namespace CopyViewsWithRename
                     TaskDialog.Show("Копировать виды", "Выберите виды в диспетчере проекта.");
                     return Result.Cancelled;
                 }
-                var window = new CopyViewsWindow(views);
+                var templates=new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>().Where(v=>v.IsTemplate&&views.All(source=>source.IsValidViewTemplate(v.Id))).OrderBy(v=>v.Name,Algorithms.NameComparer).Select(v=>new CopyTemplateChoice{Id=v.Id,Name=v.Name}).ToList();
+                var window = new CopyViewsWindow(views,templates);
                 new System.Windows.Interop.WindowInteropHelper(window) { Owner = data.Application.MainWindowHandle };
                 window.WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
                 if (window.ShowDialog() != true) return Result.Cancelled;
@@ -52,6 +53,12 @@ namespace CopyViewsWithRename
                                     requested += window.CopiesCount > 1 || !window.UseReplace ? "_копия" + i : "_" + i;
                                     var copy = (View)doc.GetElement(view.Duplicate(window.DuplicateOption));
                                     copy.Name = Algorithms.UniqueName(requested, names);
+                                    if(window.SelectedTemplateId!=ElementId.InvalidElementId)
+                                    {
+                                        if(window.DuplicateOption==ViewDuplicateOption.AsDependent||!copy.IsValidViewTemplate(window.SelectedTemplateId))throw new InvalidOperationException("Выбранный шаблон нельзя применить к этой копии.");
+                                        copy.ViewTemplateId=window.SelectedTemplateId;
+                                        if(copy.ViewTemplateId!=window.SelectedTemplateId)throw new InvalidOperationException("Шаблон не применён.");
+                                    }
                                     if (item.Commit() != TransactionStatus.Committed) throw new InvalidOperationException("Изменение не подтверждено.");
                                     created++;
                                 }

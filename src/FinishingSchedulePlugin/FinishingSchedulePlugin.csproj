@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -76,7 +76,7 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Command.cs" />
+    <Compile Include="Command.cs" /><Compile Include="SkirtingSummary.cs" />
     <Compile Include="MainWindow.xaml.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Compile>
@@ -98,4 +98,7 @@
     <Resource Include="..\ARV_Ribbon\Images\FinishWall.png"><Link>Common\Command.png</Link></Resource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+
+  <ItemGroup><Compile Include="..\Common\FinishHelpLink.cs"><Link>Common\FinishHelpLink.cs</Link></Compile></ItemGroup>
+<ItemGroup><Compile Include="..\Common\ProjectSettingsStore.cs"><Link>Common\ProjectSettingsStore.cs</Link></Compile></ItemGroup>
 </Project>

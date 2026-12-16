@@ -38,7 +38,7 @@ namespace ARV.ElementViews
             SectionTypeComboBox.ItemsSource=catalog.SectionTypes;SectionTypeComboBox.SelectedIndex=0;
             TitleBlockComboBox.ItemsSource=catalog.TitleBlocks;TitleBlockComboBox.SelectedIndex=catalog.TitleBlocks.Count>0?0:-1;
             if(catalog.TitleBlocks.Count==0) {CreateSheetCheckBox.IsEnabled=false;ContextText.Text+=" Основные надписи не загружены: можно создать виды без листов.";}
-            if(onlyTemplate.Count==0) ContextText.Text+=" В проекте нет шаблонов разрезов — создайте их перед запуском.";
+            if(onlyTemplate.Count==0) ContextText.Text+=" В проекте нет шаблонов разрезов или планов — создайте их перед запуском.";
             LayoutRowsCombo.ItemsSource=new[]{1,2,3,4};LayoutColumnsCombo.ItemsSource=new[]{1,2,3,4};
             LayoutRowsCombo.SelectedItem=2;LayoutColumnsCombo.SelectedItem=3;
             FillLayout_Click(null,null);

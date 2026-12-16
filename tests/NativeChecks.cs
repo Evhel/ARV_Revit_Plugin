@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -157,11 +157,11 @@ namespace ARV.Tests
             {
                 tx.Start();
                 var method = type.GetMethod("ProcessRooms", BindingFlags.Instance | BindingFlags.NonPublic);
-                method.Invoke(command, new object[] {doc,"ARV_NATIVE","Нет",10.0});
+                method.Invoke(command, new object[] {doc,"ARV_NATIVE","Нет","Нет",10.0});
                 Assert(!string.IsNullOrEmpty(room.LookupParameter("ВО_Стены_Финишная_Материал").AsString()), "No finishing material text");
-                Assert(Math.Abs(room.LookupParameter("ADSK_Длина плинтуса").AsDouble() - 1.1) < 1e-8, "Skirting existing formula changed");
-                method.Invoke(command, new object[] {doc,"ARV_NATIVE","Нет",10.0});
-                Assert(Math.Abs(room.LookupParameter("ADSK_Длина плинтуса").AsDouble() - 1.21) < 1e-8, "Requested repeat behavior not preserved");
+                Assert(Math.Abs(room.LookupParameter("ADSK_Длина плинтуса").AsDouble() - 1.0) < 1e-8, "Disabled plinth calculation changed existing value");
+                method.Invoke(command, new object[] {doc,"ARV_NATIVE","Нет","Нет",10.0});
+                Assert(Math.Abs(room.LookupParameter("ADSK_Длина плинтуса").AsDouble() - 1.0) < 1e-8, "Disabled plinth calculation accumulated reserve");
                 Assert(tx.Commit() == TransactionStatus.Committed, "Finishing commit");
             }
         }

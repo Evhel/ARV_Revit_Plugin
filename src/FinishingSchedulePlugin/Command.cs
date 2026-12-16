@@ -1,3 +1,9 @@
+using ARV.Common;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
@@ -15,14 +21,15 @@ namespace FinishingSchedulePlugin
         {
             if (!ARV.Common.RevitSupport.TryProject(commandData, out UIDocument uiDoc, out Document doc)) return Result.Cancelled;
 
+            MainWindow window=null;
             try
             {
-                MainWindow window = new MainWindow(uiDoc);
+                window = new MainWindow(uiDoc);
                 window.ShowDialog();
 
                 if (window.IsCancelled)
                 {
-                    return Result.Cancelled;
+                    return window.SettingsSaved?Result.Succeeded:Result.Cancelled;
                 }
 
                 double factor = window.Factor;
@@ -33,22 +40,23 @@ namespace FinishingSchedulePlugin
                 using (Transaction tx = new Transaction(doc, "Ведомость чистовой отделки"))
                 {
                     tx.Start();
-                    summary = ProcessRooms(doc, wallGroupFilter, ceilingGroupFilter, factor);
+                    summary = ProcessRooms(doc, wallGroupFilter, ceilingGroupFilter, window.PlinthGroupFilter, factor);
                     ARV.Common.RevitSupport.Commit(tx);
                 }
 
-                TaskDialog.Show("Чистовая отделка", summary);
+                TaskDialog.Show("ВО_Чистовая отделка", summary);
 
                 return Result.Succeeded;
             }
             catch (Exception ex)
             {
+                if(window?.SettingsSaved==true){TaskDialog.Show("ВО_Чистовая отделка","Расчёт не выполнен: "+ex.Message+"\nСохранённые настройки оставлены в проекте.");return Result.Succeeded;}
                 message = ex.Message;
                 return Result.Failed;
             }
         }
 
-        private string ProcessRooms(Document doc, string wallGroupFilter, string ceilingGroupFilter, double factor)
+        private string ProcessRooms(Document doc, string wallGroupFilter, string ceilingGroupFilter, string plinthGroupFilter, double factor)
         {
             var rooms = new FilteredElementCollector(doc)
                 .OfCategory(BuiltInCategory.OST_Rooms)
@@ -60,13 +68,24 @@ namespace FinishingSchedulePlugin
                 throw new InvalidOperationException("В проекте не найдено помещений.");
             }
 
-            var walls = GetFilteredElements(doc, BuiltInCategory.OST_Walls, wallGroupFilter);
-            var ceilings = GetFilteredElements(doc, BuiltInCategory.OST_Ceilings, ceilingGroupFilter);
+            // Build per-run indexes; no cache survives changes to the model between commands.
+            var types = new FinishTypeCache(doc);
+            var allWalls = wallGroupFilter == "Нет" && plinthGroupFilter == "Нет" ? new List<Element>() :
+                new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Walls).WhereElementIsNotElementType().ToList();
+            var allCeilings = ceilingGroupFilter == "Нет" ? new List<Element>() :
+                new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Ceilings).WhereElementIsNotElementType().ToList();
+            var walls = GetFilteredElements(allWalls, wallGroupFilter, types);
+            var ceilings = GetFilteredElements(allCeilings, ceilingGroupFilter, types);
+            var plinths = GetFilteredElements(allWalls, plinthGroupFilter, types);
+            var wallsByRoom = IndexByRoom(walls);
+            var ceilingsByRoom = IndexByRoom(ceilings);
+            var plinthsByRoom = wallGroupFilter == plinthGroupFilter ? wallsByRoom : IndexByRoom(plinths);
+            var wallAreasByRoom = new Dictionary<string,List<MaterialArea>>(StringComparer.Ordinal);
+            var ceilingAreasByRoom = new Dictionary<string,List<MaterialArea>>(StringComparer.Ordinal);
+            var skirtingByRoom = new Dictionary<string,SkirtingSummary>(StringComparer.Ordinal);
 
             int processedRoomsCount = 0;
             Dictionary<string, RoomGroupData> roomGroups = new Dictionary<string, RoomGroupData>();
-
-            double coefficient = 1 + (factor / 100);
 
             foreach (Element roomElem in rooms)
             {
@@ -82,17 +101,13 @@ namespace FinishingSchedulePlugin
                 if (string.IsNullOrEmpty(roomNumber))
                     continue;
 
-                UpdateSkirtingLength(room, coefficient);
+                if(plinthGroupFilter != "Нет") UpdateSkirting(room, plinthsByRoom, skirtingByRoom, types, factor);
 
-                List<MaterialArea> wallMaterials = GetMaterialAreasFromElements(doc, walls, roomNumber, "ADSK_Группирование", factor);
-                List<MaterialArea> ceilingMaterials = GetMaterialAreasFromElements(doc, ceilings, roomNumber, "ADSK_Группирование", factor);
+                var wallMaterials = MaterialsForRoom(wallsByRoom, wallAreasByRoom, roomNumber, types, factor);
+                var ceilingMaterials = MaterialsForRoom(ceilingsByRoom, ceilingAreasByRoom, roomNumber, types, factor);
 
-                // 🔧 СОРТИРОВКА по алфавиту перед записью!
-                wallMaterials = wallMaterials.OrderBy(m => m.MaterialName).ToList();
-                ceilingMaterials = ceilingMaterials.OrderBy(m => m.MaterialName).ToList();
-
-                SetRoomParameterWithAreas(room, "ВО_Стены_Финишная_Материал", "ВО_Стены_Финишная_Площадь", wallMaterials);
-                SetRoomParameterWithAreas(room, "ВО_Потолки_Материал", "ВО_Потолки_Площадь", ceilingMaterials);
+                SetRoomParameterWithAreas(room, "ВО_Стены_Финишная_Материал", "ВО_Стены_Финишная_Площадь", wallMaterials, false);
+                SetRoomParameterWithAreas(room, "ВО_Потолки_Материал", "ВО_Потолки_Площадь", ceilingMaterials, false);
 
                 Parameter skirtingParam = room.LookupParameter("Тип плинтуса");
                 string skirtingValue = skirtingParam != null ? ARV.Common.RevitSupport.Text(skirtingParam) : "";
@@ -137,131 +152,119 @@ namespace FinishingSchedulePlugin
                 group.Value.RoomNumbers.Sort();
                 string roomNumbersString = string.Join(", ", group.Value.RoomNumbers);
 
+                string wallAreas = FormatAreaListOrdered(group.Value.WallAreas, group.Value.WallOrder);
+                string ceilingAreas = FormatAreaListOrdered(group.Value.CeilingAreas, group.Value.CeilingOrder);
                 foreach (Room room in group.Value.Rooms)
                 {
                     ARV.Common.RevitSupport.SetText(room, "ВО_СписокНомеровСтены", string.IsNullOrEmpty(group.Key) ? "" : roomNumbersString);
-                    ARV.Common.RevitSupport.SetText(room, "ВО_Стены_Финишная_Площадь", FormatAreaListOrdered(group.Value.WallAreas, group.Value.WallOrder));
-                    ARV.Common.RevitSupport.SetText(room, "ВО_Потолки_Площадь", FormatAreaListOrdered(group.Value.CeilingAreas, group.Value.CeilingOrder));
+                    ARV.Common.RevitSupport.SetText(room, "ВО_Стены_Финишная_Площадь", wallAreas);
+                    ARV.Common.RevitSupport.SetText(room, "ВО_Потолки_Площадь", ceilingAreas);
                 }
             }
 
             return $"Обработано помещений: {processedRoomsCount}\n" +
                                          $"Стен найдено: {walls.Count}\n" +
                                          $"Потолков найдено: {ceilings.Count}\n" +
+                                         $"Плинтусов найдено: {plinths.Count}\n" +
                                          $"Групп помещений: {roomGroups.Count}\n" +
                                          $"Коэффициент запаса: {factor}%";
         }
 
-        private void UpdateSkirtingLength(Room room, double coefficient)
+        private sealed class FinishTypeData
         {
-            Parameter skirtingLengthParam = room.LookupParameter("ADSK_Длина плинтуса");
-            if (skirtingLengthParam != null && !skirtingLengthParam.IsReadOnly)
+            internal ElementType Type;
+            internal string Group;
+            private bool descriptionRead;
+            private string description;
+            internal string Description
             {
-                double currentLength = skirtingLengthParam.AsDouble();
-                if (currentLength > 0)
+                get
                 {
-                    double newLength = currentLength * coefficient;
-                    ARV.Common.RevitSupport.SetNumber(room, "ADSK_Длина плинтуса", newLength);
+                    if(!descriptionRead){description=ARV.Common.RevitSupport.Text(Type.LookupParameter("ВО_Описание"));descriptionRead=true;}
+                    return description;
                 }
             }
         }
-
-        private List<Element> GetFilteredElements(Document doc, BuiltInCategory category, string groupFilter)
+        private sealed class FinishTypeCache
         {
-            var collector = new FilteredElementCollector(doc)
-                .OfCategory(category)
-                .WhereElementIsNotElementType();
-
-            var filteredElements = new List<Element>();
-
-            foreach (Element elem in collector)
+            private readonly Document document;
+            private readonly Dictionary<ArvId,FinishTypeData> entries=new Dictionary<ArvId,FinishTypeData>();
+            internal FinishTypeCache(Document doc){document=doc;}
+            internal FinishTypeData Get(Element element)
             {
-                if (groupFilter == "Нет")
-                    continue;
-
-                ElementId typeId = elem.GetTypeId();
-                if (typeId == ElementId.InvalidElementId)
-                    continue;
-
-                ElementType elemType = doc.GetElement(typeId) as ElementType;
-                if (elemType == null)
-                    continue;
-
-                Parameter groupParam = elemType.LookupParameter("Группа модели") ??
-                                       elemType.LookupParameter("Группа") ??
-                                       elemType.LookupParameter("Model Group");
-
-                if (groupParam != null)
+                var id=element.GetTypeId();if(id==ElementId.InvalidElementId)return null;
+                FinishTypeData value;
+                if(entries.TryGetValue(id.GetIdValue(),out value))return value;
+                var type=document.GetElement(id) as ElementType;
+                if(type==null)value=null;
+                else
                 {
-                    string groupValue = ARV.Common.RevitSupport.Text(groupParam);
-                    if (groupValue == groupFilter)
+                    var group=type.LookupParameter("Группа модели")??type.LookupParameter("Группа")??type.LookupParameter("Model Group");
+                    value=new FinishTypeData{Type=type,Group=group==null?null:ARV.Common.RevitSupport.Text(group)};
+                }
+                entries.Add(id.GetIdValue(),value);return value;
+            }
+        }
+        private static List<Element> GetFilteredElements(List<Element> elements,string groupFilter,FinishTypeCache types)
+        {
+            if(groupFilter=="Нет")return new List<Element>();
+            return elements.Where(e=>{var type=types.Get(e);return type!=null&&type.Group!=null&&type.Group==groupFilter;}).ToList();
+        }
+        private static Dictionary<string,List<Element>> IndexByRoom(List<Element> elements)
+        {
+            var index=new Dictionary<string,List<Element>>(StringComparer.Ordinal);
+            foreach(var element in elements)
+            {
+                var parameter=element.LookupParameter("ADSK_Группирование");if(parameter==null)continue;
+                string key=ARV.Common.RevitSupport.Text(parameter);List<Element> bucket;
+                if(!index.TryGetValue(key,out bucket)){bucket=new List<Element>();index.Add(key,bucket);}
+                bucket.Add(element);
+            }
+            return index;
+        }
+        private static List<MaterialArea> MaterialsForRoom(Dictionary<string,List<Element>> index,
+            Dictionary<string,List<MaterialArea>> cache,string number,FinishTypeCache types,double factor)
+        {
+            List<MaterialArea> result;if(cache.TryGetValue(number,out result))return result;
+            var unique=new Dictionary<string,double>();List<Element> elements;
+            double coefficient=1+factor/100;
+            if(index.TryGetValue(number,out elements))
+                foreach(var element in elements)
+                {
+                    var type=types.Get(element);string description=type?.Description;
+                    if(string.IsNullOrEmpty(description))continue;
+                    var parameter=element.LookupParameter("Площадь")??element.LookupParameter("Area");
+                    double area=(parameter==null?0:parameter.AsDouble())*coefficient;
+                    double previous;unique.TryGetValue(description,out previous);unique[description]=previous+area;
+                }
+            result=unique.Select(p=>new MaterialArea{MaterialName=p.Key,Area=p.Value}).OrderBy(m=>m.MaterialName).ToList();
+            cache.Add(number,result);return result;
+        }
+        private void UpdateSkirting(Room room,Dictionary<string,List<Element>> index,
+            Dictionary<string,SkirtingSummary> cache,FinishTypeCache types,double factor)
+        {
+            string number=room.Number;SkirtingSummary summary;
+            if(number==null)summary=SkirtingSummary.Calculate(new SkirtingItem[0],factor);
+            else if(!cache.TryGetValue(number,out summary))
+            {
+                List<Element> matches;var items=new List<SkirtingItem>();
+                if(index.TryGetValue(number,out matches))
+                    foreach(var element in matches)
                     {
-                        filteredElements.Add(elem);
+                        var length=element.get_Parameter(BuiltInParameter.CURVE_ELEM_LENGTH);
+                        if(length==null||length.StorageType!=StorageType.Double)throw new InvalidOperationException("Не найдена длина плинтуса "+element.Id);
+                        var type=types.Get(element);string description=type?.Description;
+                        if(string.IsNullOrWhiteSpace(description))throw new InvalidOperationException("У типа плинтуса «"+type?.Type.Name+"» не заполнен ВО_Описание.");
+                        items.Add(new SkirtingItem{Description=description,Length=length.AsDouble()});
                     }
-                }
+                summary=SkirtingSummary.Calculate(items,factor);cache.Add(number,summary);
             }
-
-            return filteredElements;
+            // Still validate and write each room, including zero matches and duplicate room numbers.
+            ARV.Common.RevitSupport.SetNumber(room,"ADSK_Длина плинтуса",summary.Length);
+            ARV.Common.RevitSupport.SetText(room,"Тип плинтуса",summary.Description);
         }
 
-        private List<MaterialArea> GetMaterialAreasFromElements(Document doc, List<Element> elements, string roomNumber, string groupingParamName, double factor)
-        {
-            var materials = new List<MaterialArea>();
-            var uniqueMaterials = new Dictionary<string, double>();
-
-            double coefficient = 1 + (factor / 100);
-
-            foreach (Element elem in elements)
-            {
-                Parameter groupingParam = elem.LookupParameter(groupingParamName);
-                if (groupingParam == null)
-                    continue;
-
-                string elemGroupNumber = ARV.Common.RevitSupport.Text(groupingParam);
-                if (elemGroupNumber != roomNumber)
-                    continue;
-
-                ElementId typeId = elem.GetTypeId();
-                if (typeId == ElementId.InvalidElementId)
-                    continue;
-
-                ElementType elemType = doc.GetElement(typeId) as ElementType;
-                if (elemType == null)
-                    continue;
-
-                Parameter descParam = elemType.LookupParameter("ВО_Описание");
-                if (descParam != null)
-                {
-                    string materialValue = ARV.Common.RevitSupport.Text(descParam);
-                    if (!string.IsNullOrEmpty(materialValue))
-                    {
-                        Parameter areaParam = elem.LookupParameter("Площадь") ?? elem.LookupParameter("Area");
-                        double area = 0;
-                        if (areaParam != null)
-                        {
-                            area = areaParam.AsDouble();
-                        }
-
-                        area = area * coefficient;
-
-                        if (!uniqueMaterials.ContainsKey(materialValue))
-                        {
-                            uniqueMaterials[materialValue] = 0;
-                        }
-                        uniqueMaterials[materialValue] += area;
-                    }
-                }
-            }
-
-            foreach (var kvp in uniqueMaterials)
-            {
-                materials.Add(new MaterialArea { MaterialName = kvp.Key, Area = kvp.Value });
-            }
-
-            return materials;
-        }
-
-        private void SetRoomParameterWithAreas(Room room, string materialParamName, string areaParamName, List<MaterialArea> materials)
+        private void SetRoomParameterWithAreas(Room room, string materialParamName, string areaParamName, List<MaterialArea> materials, bool writeAreas = true)
         {
             string materialValue = "";
             string areaValue = "";
@@ -271,16 +274,19 @@ namespace FinishingSchedulePlugin
                 if (i > 0)
                 {
                     materialValue += "\r\n";
-                    areaValue += "\r\n";
+                    if(writeAreas) areaValue += "\r\n";
                 }
                 materialValue += $"{i + 1}. {materials[i].MaterialName}";
 
-                double areaInM2 = UnitUtils.ConvertFromInternalUnits(materials[i].Area, UnitTypeId.SquareMeters);
-                areaValue += $"{i + 1}. {areaInM2:F2}";
+                if(writeAreas)
+                {
+                    double areaInM2 = UnitUtils.ConvertFromInternalUnits(materials[i].Area, UnitTypeId.SquareMeters);
+                    areaValue += $"{areaInM2:F2}";
+                }
             }
 
             ARV.Common.RevitSupport.SetText(room, materialParamName, materialValue);
-            ARV.Common.RevitSupport.SetText(room, areaParamName, areaValue);
+            if(writeAreas) ARV.Common.RevitSupport.SetText(room, areaParamName, areaValue);
         }
 
         private string FormatAreaListOrdered(Dictionary<string, double> areas, List<string> order)
@@ -297,7 +303,7 @@ namespace FinishingSchedulePlugin
                     if (index > 1)
                         result += "\r\n";
                     double areaInM2 = UnitUtils.ConvertFromInternalUnits(areas[materialName], UnitTypeId.SquareMeters);
-                    result += $"{index}. {areaInM2:F2}";
+                    result += $"{areaInM2:F2}";
                     index++;
                 }
             }

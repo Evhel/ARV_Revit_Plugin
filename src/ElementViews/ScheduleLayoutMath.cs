@@ -26,7 +26,12 @@ namespace ARV.ElementViews
         }
         public static List<PaperRect> PackRight(IList<PaperRect> sizes,int[] numbers,int[] cells,double gap)
         {
+            return PackRight(sizes,numbers,cells,gap,Enumerable.Repeat(0d,sizes.Count).ToArray());
+        }
+        public static List<PaperRect> PackRight(IList<PaperRect> sizes,int[] numbers,int[] cells,double gap,IList<double> down)
+        {
             Validate(cells,numbers);
+            if(down==null||down.Count!=sizes.Count||down.Any(d=>d<0||double.IsNaN(d)||double.IsInfinity(d)))throw new ArgumentException("Некорректный вертикальный отступ спецификации.");
             if(sizes.Count!=numbers.Length||gap<0||double.IsNaN(gap)||double.IsInfinity(gap)||sizes.Any(s=>s.Width<=0||s.Height<=0||double.IsNaN(s.Width)||double.IsNaN(s.Height)||double.IsInfinity(s.Width)||double.IsInfinity(s.Height)))throw new ArgumentException("Некорректные габариты или зазор спецификаций.");
             var result=new PaperRect[sizes.Count];var map=numbers.Select((n,i)=>new{n,i}).ToDictionary(p=>p.n,p=>p.i);
             double right=0;
@@ -35,7 +40,8 @@ namespace ARV.ElementViews
                 var indices=Enumerable.Range(0,5).Select(row=>cells[row*2+column]).Where(n=>n!=0).Select(n=>map[n]).ToList();
                 if(indices.Count==0)continue;
                 double top=0,width=indices.Max(i=>sizes[i].Width);
-                foreach(int i in indices){var size=sizes[i];result[i]=new PaperRect(-right-size.Width,top,size.Width,size.Height);top+=size.Height;}
+                bool first=true;
+                foreach(int i in indices){if(!first)top+=down[i];var size=sizes[i];result[i]=new PaperRect(-right-size.Width,top,size.Width,size.Height);top+=size.Height;first=false;}
                 right+=width+gap;
             }
             return result.ToList();

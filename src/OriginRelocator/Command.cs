@@ -1,4 +1,10 @@
-﻿using System;
+using ARV.Common;
+#if REVIT2024
+using ArvId = System.Int64;
+#else
+using ArvId = System.Int32;
+#endif
+using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -25,8 +31,8 @@ namespace Arv.OriginRelocator
                 TaskDialog.Show("ARV", "Команда работает в проекте вне режима редактирования.");
                 return Result.Cancelled;
             }
-            if (data.Application.Application.VersionNumber != "2022")
-            { message = "DLL предназначена для Revit 2022."; return Result.Failed; }
+            if (data.Application.Application.VersionNumber != RevitSupport.TargetYear)
+            { message = "DLL предназначена для Revit " + RevitSupport.TargetYear + "."; return Result.Failed; }
             View active = doc.ActiveView;
             ViewPlan planView = active as ViewPlan;
             if (planView == null || active.IsTemplate)
@@ -80,12 +86,12 @@ namespace Arv.OriginRelocator
 #endif
     internal sealed partial class RelocationReport
     {
-        public readonly System.Collections.Generic.HashSet<int> InvalidDimensionDeletionRequests = new System.Collections.Generic.HashSet<int>();
-        public readonly System.Collections.Generic.HashSet<int> DeletedInvalidDimensions = new System.Collections.Generic.HashSet<int>();
+        public readonly System.Collections.Generic.HashSet<ArvId> InvalidDimensionDeletionRequests = new System.Collections.Generic.HashSet<ArvId>();
+        public readonly System.Collections.Generic.HashSet<ArvId> DeletedInvalidDimensions = new System.Collections.Generic.HashSet<ArvId>();
         public readonly System.Collections.Generic.List<string> Lines = new System.Collections.Generic.List<string>();
         public RelocationReport(string title)
         {
-            Lines.Add("ARV Origin Relocator " + typeof(RelocationReport).Assembly.GetName().Version + " / Revit 2022");
+            Lines.Add("ARV Origin Relocator " + typeof(RelocationReport).Assembly.GetName().Version + " / Revit " + RevitSupport.TargetYear);
             Lines.Add("UTC: " + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
             Lines.Add("Документ: " + title);
         }
@@ -109,6 +115,6 @@ namespace Arv.OriginRelocator
         }
         public string TrySave() { try { return Save(); } catch (Exception e) { return "Не удалось записать отчёт: " + e.Message; } }
         public static string Describe(Element e)
-        { return e == null ? "(элемент отсутствует)" : e.Id.IntegerValue + " / " + e.GetType().Name + " / " + e.Name; }
+        { return e == null ? "(элемент отсутствует)" : e.Id.GetIdValue() + " / " + e.GetType().Name + " / " + e.Name; }
     }
 }

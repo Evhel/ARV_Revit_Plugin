@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<path d="M3.5 9.5 L26.5 3.5 L29.5 5.5 V25.5 L6.5 31.5 L3.5 29.5 Z" fill="#FFFFFF" stroke="#57007F" stroke-width="1"/>
+<path d="M3.5 9.5 L6.5 11.5 V31.5 L3.5 29.5 Z" fill="#C0ABD6" stroke="#57007F" stroke-width="1"/>
+<path d="M6.5 11.5 L29.5 5.5 M14.5 9.5 V29.5 M22.5 7.5 V27.5 M6.5 21.5 L29.5 15.5" fill="none" stroke="#57007F" stroke-width="1"/>
+<path id="ref-CreationStar-FFFFE1C6" d="M1 0 h1 v1 h-1 Z M5 0 h1 v1 h-1 Z M0 5 h1 v1 h-1 Z M6 5 h1 v1 h-1 Z " fill="#FFE1C6" fill-opacity="1" stroke="none"/>
+<path id="ref-CreationStar-FFFFB876" d="M2 0 h1 v1 h-1 Z M4 0 h1 v1 h-1 Z M0 4 h1 v1 h-1 Z M6 4 h1 v1 h-1 Z " fill="#FFB876" fill-opacity="1" stroke="none"/>
+<path id="ref-CreationStar-FFFFD800" d="M3 0 h1 v1 h-1 Z M1 1 h1 v1 h-1 Z M3 1 h1 v1 h-1 Z M5 1 h1 v1 h-1 Z M2 2 h1 v1 h-1 Z M3 2 h1 v1 h-1 Z M4 2 h1 v1 h-1 Z M0 3 h1 v1 h-1 Z M1 3 h1 v1 h-1 Z M2 3 h1 v1 h-1 Z M3 3 h1 v1 h-1 Z M4 3 h1 v1 h-1 Z M5 3 h1 v1 h-1 Z M6 3 h1 v1 h-1 Z M2 4 h1 v1 h-1 Z M3 4 h1 v1 h-1 Z M4 4 h1 v1 h-1 Z M1 5 h1 v1 h-1 Z M3 5 h1 v1 h-1 Z M5 5 h1 v1 h-1 Z M3 6 h1 v1 h-1 Z " fill="#FFD800" fill-opacity="1" stroke="none"/>
+<path id="ref-CreationStar-FFFFE0C5" d="M0 1 h1 v1 h-1 Z M6 1 h1 v1 h-1 Z M5 6 h1 v1 h-1 Z " fill="#FFE0C5" fill-opacity="1" stroke="none"/>
+<path id="ref-CreationStar-FFFF8617" d="M2 1 h1 v1 h-1 Z M4 1 h1 v1 h-1 Z M5 4 h1 v1 h-1 Z " fill="#FF8617" fill-opacity="1" stroke="none"/>
+<path id="ref-CreationStar-FFFFB774" d="M0 2 h1 v1 h-1 Z M2 6 h1 v1 h-1 Z M4 6 h1 v1 h-1 Z " fill="#FFB774" fill-opacity="1" stroke="none"/>
+<path id="ref-CreationStar-FFF1700A" d="M1 2 h1 v1 h-1 Z M5 2 h1 v1 h-1 Z " fill="#F1700A" fill-opacity="1" stroke="none"/>
+<path id="ref-CreationStar-FFEF6F0B" d="M1 4 h1 v1 h-1 Z " fill="#EF6F0B" fill-opacity="1" stroke="none"/>
+<path id="ref-CreationStar-FFFF8515" d="M2 5 h1 v1 h-1 Z M4 5 h1 v1 h-1 Z " fill="#FF8515" fill-opacity="1" stroke="none"/>
+</svg>

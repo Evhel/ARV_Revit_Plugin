@@ -7,7 +7,8 @@ namespace ARV.Common
 {
     public static class HideCategoryService
     {
-        public static string Hide(Document doc, ElementId categoryId)
+        public static string Hide(Document doc, ElementId categoryId)=>SetHidden(doc,categoryId,true);
+        public static string SetHidden(Document doc, ElementId categoryId,bool hidden)
         {
             int changed = 0, alreadyHidden = 0;
             var errors = new List<string>();
@@ -19,14 +20,14 @@ namespace ARV.Common
                 foreach (var view in views)
                 {
                     if (!view.CanCategoryBeHidden(categoryId)) continue;
-                    if (view.GetCategoryHidden(categoryId)) { alreadyHidden++; continue; }
+                    if (view.GetCategoryHidden(categoryId)==hidden) { alreadyHidden++; continue; }
                     using (var item = new SubTransaction(doc))
                     {
                         item.Start();
                         try
                         {
                             // Шаблоны обработаны первыми. Никогда не снимаем шаблон с вида.
-                            view.SetCategoryHidden(categoryId, true);
+                            view.SetCategoryHidden(categoryId, hidden);
                             if (item.Commit() != TransactionStatus.Committed) throw new InvalidOperationException("Изменение не подтверждено.");
                             changed++;
                         }
@@ -39,7 +40,7 @@ namespace ARV.Common
                 }
                 RevitSupport.Commit(transaction);
             }
-            return $"Изменено видов/шаблонов: {changed}. Уже скрыто: {alreadyHidden}. Ошибок: {errors.Count}.\n" + string.Join("\n", errors);
+            return $"Изменено видов/шаблонов: {changed}. Уже в нужном состоянии: {alreadyHidden}. Ошибок: {errors.Count}.\n" + string.Join("\n", errors);
         }
     }
 }

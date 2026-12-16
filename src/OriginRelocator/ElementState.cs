@@ -1,3 +1,4 @@
+using ARV.Common;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,7 +29,7 @@ namespace Arv.OriginRelocator
         public XYZ[] Current(Document doc)
         {
             Element e = doc.GetElement(Id);
-            if (e == null) throw new InvalidOperationException("Исчез элемент " + Id.IntegerValue);
+            if (e == null) throw new InvalidOperationException("Исчез элемент " + Id.GetIdValue());
             return ReadPoints(e, doc.GetElement(ViewId) as View, Annotation);
         }
         private static XYZ[] ReadPoints(Element e, View view, bool annotation)
@@ -93,7 +94,7 @@ namespace Arv.OriginRelocator
         public XYZ Residual(Document doc, XYZ delta, bool project)
         {
             XYZ[] current = Current(doc);
-            if (current.Length != Points.Length) throw new InvalidOperationException("Изменилась геометрия элемента " + Id.IntegerValue);
+            if (current.Length != Points.Length) throw new InvalidOperationException("Изменилась геометрия элемента " + Id.GetIdValue());
             XYZ result = boundaryPointSet ? PointSetCenter(Points) + delta - PointSetCenter(current) :
                 Points[0] + delta - current[0];
             if (project) result = Project(result, (doc.GetElement(ViewId) as View).ViewDirection);
@@ -103,7 +104,7 @@ namespace Arv.OriginRelocator
         {
             XYZ[] current = Current(doc);
             if (current.Length != Points.Length)
-                throw new InvalidOperationException("Изменилась геометрия элемента " + Id.IntegerValue);
+                throw new InvalidOperationException("Изменилась геометрия элемента " + Id.GetIdValue());
             View view = doc.GetElement(ViewId) as View;
             if (boundaryPointSet)
             {
@@ -115,15 +116,15 @@ namespace Arv.OriginRelocator
                     Element region = doc.GetElement(Id);
                     throw new InvalidOperationException("Не подтверждён перенос контуров " + RelocationReport.Describe(region) +
                         "; расхождение центра " + (error.GetLength() * 304.8).ToString("F3") + " мм" +
-                        "; контрольных точек " + Points.Length + "; вид " + ViewId.IntegerValue +
-                        "; группа " + region.GroupId.IntegerValue + ".");
+                        "; контрольных точек " + Points.Length + "; вид " + ViewId.GetIdValue() +
+                        "; группа " + region.GroupId.GetIdValue() + ".");
                 }
                 return;
             }
             for (int i = 0; i < current.Length; ++i)
             {
                 if ((!Annotation || !project) && Math.Abs(current[i].Z - Points[i].Z) > RelocationEngine.Tolerance)
-                    throw new InvalidOperationException("Изменилась высота элемента " + Id.IntegerValue + ".");
+                    throw new InvalidOperationException("Изменилась высота элемента " + Id.GetIdValue() + ".");
                 XYZ error = Points[i] + delta - current[i];
                 if (project && view != null) error = Project(error, Normal(view));
                 if (error.GetLength() > RelocationEngine.Tolerance)
@@ -248,7 +249,7 @@ namespace Arv.OriginRelocator
             XYZ error = ElementState.Project(before + delta - current, ElementState.Normal(view));
             if (error.GetLength() > RelocationEngine.Tolerance)
                 throw new InvalidOperationException("Не сохранено оформление: " + name + " / " + RelocationReport.Describe(e) +
-                    "; группа " + e.GroupId.IntegerValue + "; вид " + e.OwnerViewId.IntegerValue +
+                    "; группа " + e.GroupId.GetIdValue() + "; вид " + e.OwnerViewId.GetIdValue() +
                     "; ошибка X " + (error.X * 304.8).ToString("F3") +
                     ", Y " + (error.Y * 304.8).ToString("F3") +
                     ", Z " + (error.Z * 304.8).ToString("F3") + " мм.");

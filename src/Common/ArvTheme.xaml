@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Общие стили окон ARV. Подключаются только в ресурсы собственных окон. -->
     <SolidColorBrush x:Key="Arv.Accent" Color="#57007F"/>
     <SolidColorBrush x:Key="Arv.AccentHover" Color="#6C188F"/>
@@ -22,7 +22,7 @@
     <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#57007F"/>
     <Style x:Key="Arv.DialogWindow" TargetType="Window">
         <Setter Property="FontFamily" Value="Segoe UI"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="12"/>
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
         <Setter Property="Background" Value="{StaticResource Arv.Background}"/>
         <Setter Property="UseLayoutRounding" Value="True"/>
@@ -31,12 +31,12 @@
     </Style>
     <Style x:Key="Arv.Heading" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Segoe UI"/>
-        <Setter Property="FontSize" Value="20"/>
+        <Setter Property="FontSize" Value="16"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
     </Style>
     <Style x:Key="Arv.SectionHeading" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
     </Style>
@@ -46,8 +46,8 @@
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style x:Key="Arv.FieldLabel" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Margin" Value="0,0,0,4"/>
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
     </Style>
     <Style x:Key="Arv.Card" TargetType="Border">
@@ -55,12 +55,12 @@
         <Setter Property="BorderBrush" Value="{StaticResource Arv.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="4"/>
-        <Setter Property="Padding" Value="16"/>
+        <Setter Property="Padding" Value="10"/>
     </Style>
-    <Style x:Key="Arv.TextBox" TargetType="TextBox">
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="MinHeight" Value="32"/>
-        <Setter Property="Padding" Value="8,4"/>
+    <Style x:Key="Arv.TextBox" TargetType="TextBox"><Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="MinHeight" Value="24"/>
+        <Setter Property="Padding" Value="6,1"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="BorderBrush" Value="{StaticResource Arv.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -79,20 +79,20 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="Arv.ComboBox" TargetType="ComboBox">
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="MinHeight" Value="32"/>
-        <Setter Property="Padding" Value="8,4"/>
+    <Style x:Key="Arv.ComboBox" TargetType="ComboBox"><Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="MinHeight" Value="24"/>
+        <Setter Property="Padding" Value="6,1"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="BorderBrush" Value="{StaticResource Arv.Border}"/>
         <Setter Property="Background" Value="{StaticResource Arv.Surface}"/>
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
-    </Style>
+    <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Background" Value="{StaticResource Arv.DisabledBackground}"/><Setter Property="Foreground" Value="{StaticResource Arv.DisabledText}"/></Trigger></Style.Triggers></Style>
     <Style x:Key="Arv.Button" TargetType="Button">
-        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="MinHeight" Value="28"/>
         <Setter Property="MinWidth" Value="104"/>
-        <Setter Property="Padding" Value="16,6"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="10,3"/>
+        <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Background" Value="{StaticResource Arv.Surface}"/>
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
@@ -145,20 +145,21 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <Style TargetType="TextBlock"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{StaticResource Arv.DisabledText}"/></Trigger></Style.Triggers></Style>
     <Style TargetType="Label">
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="12"/>
     </Style>
     <Style x:Key="Arv.DataGrid" TargetType="DataGrid">
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="12"/>
         <Setter Property="AutoGenerateColumns" Value="False"/>
         <Setter Property="IsReadOnly" Value="True"/>
         <Setter Property="CanUserAddRows" Value="False"/>
         <Setter Property="CanUserDeleteRows" Value="False"/>
         <Setter Property="HeadersVisibility" Value="Column"/>
-        <Setter Property="RowHeight" Value="32"/>
-        <Setter Property="ColumnHeaderHeight" Value="32"/>
+        <Setter Property="RowHeight" Value="28"/>
+        <Setter Property="ColumnHeaderHeight" Value="28"/>
         <Setter Property="GridLinesVisibility" Value="Horizontal"/>
         <Setter Property="HorizontalGridLinesBrush" Value="#EEEAF2"/>
         <Setter Property="BorderBrush" Value="{StaticResource Arv.Border}"/>
@@ -179,7 +180,7 @@
     </Style>
     <Style TargetType="DataGridCell">
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
-        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="Padding" Value="6,3"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Style.Triggers>
@@ -195,12 +196,12 @@
     </Style>
     <Style TargetType="Button" BasedOn="{StaticResource Arv.Button}"/>
     <Style TargetType="CheckBox">
-        <Setter Property="Margin" Value="0,4,0,8"/>
+        <Setter Property="Margin" Value="0,3"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
     </Style>
     <Style TargetType="RadioButton">
-        <Setter Property="Margin" Value="0,4,0,8"/>
+        <Setter Property="Margin" Value="0,3"/>
         <Setter Property="Foreground" Value="{StaticResource Arv.Text}"/>
     </Style>
     <Style TargetType="ListBox">
@@ -211,7 +212,7 @@
     </Style>
     <Style TargetType="ListBoxItem">
         <Setter Property="Padding" Value="8,6"/>
-        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="MinHeight" Value="28"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </Style>
     <Style TargetType="ComboBoxItem">

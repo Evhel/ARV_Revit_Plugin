@@ -1,0 +1,42 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+using ARV.Common;
+namespace ARV.Productivity
+{
+    [Transaction(TransactionMode.Manual)]
+    public sealed class FloorScheduleCommand:ToolCommand
+    {
+        private static bool IsFloor(Element e)=>e is Floor&&e.Category?.Id.IntegerValue==(int)BuiltInCategory.OST_Floors;
+        protected override Result Run()
+        {
+            var floors=new FilteredElementCollector(Doc).OfClass(typeof(Floor)).OfCategory(BuiltInCategory.OST_Floors).Cast<Floor>().ToList();
+            if(floors.Count==0){Report("ВО_Полы","В проекте нет перекрытий.");return Result.Cancelled;}
+            var sources=new Dictionary<string,WFParameter>();var targets=new Dictionary<string,WFParameter>();
+            foreach(var floor in floors)foreach(Parameter p in floor.Parameters)
+            {
+                if(!(p.Element is Floor)||p.Definition==null||p.StorageType==StorageType.None)continue;
+                string key=WallFinishParameters.Key(p);var choice=new WFParameter{Key=key,Name=p.Definition.Name};sources[key]=choice;
+                if(p.StorageType==StorageType.String&&!p.IsReadOnly)targets[key]=choice;
+            }
+            var catalog=new FloorScheduleCatalog{Sources=sources.Values.OrderBy(p=>p.Name,StringComparer.CurrentCultureIgnoreCase).ToList(),Targets=targets.Values.OrderBy(p=>p.Name,StringComparer.CurrentCultureIgnoreCase).ToList(),Levels=new FilteredElementCollector(Doc).OfClass(typeof(Level)).Cast<Level>().OrderBy(l=>l.Elevation).Select(l=>new WFChoice{Uid=l.UniqueId,Name=l.Name}).ToList()};
+            var window=new FloorScheduleWindow(catalog);if(!window.Show(Owner))return Result.Cancelled;var options=window.Options;
+            var selected=options.Scope==1?Selected(IsFloor,"Выберите перекрытия и нажмите «Готово»."):floors.Where(f=>options.Scope==0||Doc.GetElement(f.LevelId)?.UniqueId==options.LevelUid).Cast<Element>().ToList();
+            var inputs=selected.Select(e=>new FloorNumberItem{Id=e.UniqueId,Type=e.GetTypeId().IntegerValue.ToString(),Number=RevitSupport.Text(WallFinishParameters.Find(e,options.Source.Key,options.Source.Name))}).ToList();
+            var lists=FloorNumberLists.Build(inputs);
+            // Empty sources are outside the operation, even when other floors of this type have numbers.
+            selected=selected.Where(e=>lists.ContainsKey(e.UniqueId)).ToList();
+            if(selected.Count==0)return Result.Succeeded;
+            return Batch("ВО_Полы",selected,e=>
+            {
+                string text=lists[e.UniqueId];
+                var target=WallFinishParameters.Find(e,options.Target.Key,options.Target.Name);
+                if(target==null||target.IsReadOnly||target.StorageType!=StorageType.String)throw new InvalidOperationException("Целевой параметр экземпляра отсутствует, заблокирован или не является текстовым.");
+                if(target.AsString()!=text&&!target.Set(text))throw new InvalidOperationException("Не удалось записать список номеров.");
+            });
+        }
+    }
+}
