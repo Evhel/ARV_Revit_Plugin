@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -88,7 +88,7 @@
     <Content Include="Images\ModelsToTemplates.png"/><None Include="Images\ModelsToTemplates.svg"/>
     <Content Include="Images\LayerFlag.png" /><Content Include="Images\LayerFlagUpdate.png" /><None Include="Images\LayerFlagUpdate.svg" /><Content Include="Images\LayerFlagSettings.png" />
     <None Include="Images\LayerFlag.svg" /><None Include="Images\LayerFlagSettings.svg" />
-    <Content Include="Images\CopyView.png" />
+    <Content Include="Images\CopyView.png" /><Content Include="Images\Rename.png"/><None Include="Images\Rename.svg"/>
     <Content Include="Images\FinishWall.png" />
     <Content Include="Images\HideKat.png" />
     <Content Include="Images\HideSubK.png" />

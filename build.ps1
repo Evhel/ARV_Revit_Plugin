@@ -4,7 +4,7 @@
     [string]$MSBuildPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.34.0'
+$version = '1.35.5'
 if (-not $RevitApiPath) { $RevitApiPath = "C:\Program Files\Autodesk\Revit $RevitYear" }
 $releaseZip = Join-Path $PSScriptRoot ("dist\ARV_Revit_Plugin_Revit${RevitYear}_v$version.zip")
 if (Test-Path -LiteralPath $releaseZip) { throw ('Release archive already exists; preserve it or choose a new version: ' + $releaseZip) }
@@ -48,7 +48,7 @@ foreach ($project in $projects) {
     if (-not (Test-Path -LiteralPath $dll)) { throw ('Missing output: ' + $dll) }
     Copy-Item -LiteralPath $dll -Destination $pluginFolder -Force
 }
-$icons = @('ConcreteLayer.png','FoundationWaterproofing.png','ModelsToTemplates.png','DeleteFilters.png','FinishChanges.png','ResetFinishCheck.png','UpdateRoomNumbers.png','UpdateFinishContours.png','CheckFinishWalls.png','FinishCheck.png','FloorSchedule.png','Analytical.png','AnalyticalOff.png','AnalyticalOn.png','ARV.png','Category.png','CeilingFinish.png','ColorParameters.png','CopyView.png','CurtainViews.png','DoorsViews.png','Duplicates.png','ElementViews.png','FinishWall.png','FloorFinish.png','HideKat.png','HideSubK.png','LayerFlag.png','LayerFlagSettings.png','LayerFlagUpdate.png','MasonryDimensions.png','NewSheet.png','OriginToZero.png','ParameterBrush.png','Plinth.png','RebarConstraints.png','RebarHostColor.png','RebarRelease.png','RebarReset.png','RehostArea.png','RehostAreasFloor.png','RoomElevations.png','RoomHeight.png','RoomTagCorner.png','SelectionFilter.png','ShowCategory.png','ShowSubCategory.png','Signatures.png','SignaturesHide.png','SignaturesShow.png','StartWall.png','SubCategory.png','ViewNumber.png','ViewsCut.png','ViewsToSheets.png','WallFinish.png','Worksets.png')
+$icons = @('Rename.png','ConcreteLayer.png','FoundationWaterproofing.png','ModelsToTemplates.png','DeleteFilters.png','FinishChanges.png','ResetFinishCheck.png','UpdateRoomNumbers.png','UpdateFinishContours.png','CheckFinishWalls.png','FinishCheck.png','FloorSchedule.png','Analytical.png','AnalyticalOff.png','AnalyticalOn.png','ARV.png','Category.png','CeilingFinish.png','ColorParameters.png','CopyView.png','CurtainViews.png','DoorsViews.png','Duplicates.png','ElementViews.png','FinishWall.png','FloorFinish.png','HideKat.png','HideSubK.png','LayerFlag.png','LayerFlagSettings.png','LayerFlagUpdate.png','MasonryDimensions.png','NewSheet.png','OriginToZero.png','ParameterBrush.png','Plinth.png','RebarConstraints.png','RebarHostColor.png','RebarRelease.png','RebarReset.png','RehostArea.png','RehostAreasFloor.png','RoomElevations.png','RoomHeight.png','RoomTagCorner.png','SelectionFilter.png','ShowCategory.png','ShowSubCategory.png','Signatures.png','SignaturesHide.png','SignaturesShow.png','StartWall.png','SubCategory.png','ViewNumber.png','ViewsCut.png','ViewsToSheets.png','WallFinish.png','Worksets.png')
 foreach ($icon in $icons) {
     $path = Join-Path $PSScriptRoot ('src\ARV_Ribbon\Images\'+$icon)
     if ($icon -eq 'ARV.png') { $path = Join-Path $PSScriptRoot 'assets\installed-icons\ARV.png' }
@@ -75,6 +75,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'docs\RELEASE_1.31.3_RU.md') -De
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'docs\ELEMENT_VIEWS_RU.md') -Destination $package
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'docs\MODELS_TO_TEMPLATES_RU.md') -Destination $package
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'docs\CONCRETE_LAYER_RU.md') -Destination $package
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'docs\RENAME_RU.md') -Destination $package
 $manifest = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ARV_Ribbon.addin')).Replace('\2022\',("\$RevitYear\"))
 [IO.File]::WriteAllText((Join-Path $package 'ARV_Ribbon.addin'),$manifest,[Text.UTF8Encoding]::new($false))
 $install = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'INSTALL_RU.md')).Replace('2022',$RevitYear)

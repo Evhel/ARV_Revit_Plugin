@@ -28,34 +28,32 @@ namespace ARV.Productivity
                 "Как в Dynamo: выберите плиту и элементы приямков ЦЕЛИКОМ, затем «Готово».")
                 .Select(r => Doc.GetElement(r.ElementId)).GroupBy(e => e.Id).Select(g => g.First()).ToList();
             if (selected.Count == 0) return Result.Cancelled;
-            var geometry = WaterproofingUnion.Build(selected, Warnings);
-            XYZ anchor = geometry.Origin;
-            Solid support;
-            try { support = WaterproofingLowerShell.Build(geometry.Body); }
-            catch (System.InvalidOperationException ex)
+            WaterproofingUnion geometry = null;
+            Solid support = null; string endReport;
+            string stage = "Получение и объединение исходных тел";
+            try
             {
-                try
-                {
-                    var failureDialog = new TaskDialog("ARV — Гидроизоляция ФП")
-                    {
-                        MainInstruction = "Основа не создана. Можно сохранить геометрию для проверки.",
-                        MainContent = ex.Message,
-                        CommonButtons = TaskDialogCommonButtons.Close
-                    };
-                    failureDialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Сохранить геометрию ошибки");
-                    if (failureDialog.Show() == TaskDialogResult.CommandLink1)
-                        SaveDiagnosticGeometry(selected, null, geometry.Body, geometry.Origin, ex.Message);
-                    return Result.Cancelled;
-                }
-                finally { geometry.Dispose(); }
+                geometry = WaterproofingUnion.Build(selected, Warnings);
+                stage = "Построение нижней оболочки";
+                support = WaterproofingLowerShell.Build(geometry.Body, App.Application.ShortCurveTolerance, out endReport);
             }
-            catch { geometry.Dispose(); throw; }
+            catch (Autodesk.Revit.Exceptions.RegenerationFailedException)
+            { support?.Dispose(); geometry?.Dispose(); throw; }
+            catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+            { support?.Dispose(); geometry?.Dispose(); throw; }
+            catch (Exception ex)
+            {
+                try { ShowGeometryFailure(selected, geometry, stage, ex); return Result.Cancelled; }
+                finally { support?.Dispose(); geometry?.Dispose(); }
+            }
+            XYZ anchor = geometry.Origin;
             Document familyDoc = null;
             string folder = Path.Combine(Path.GetTempPath(), "ARV-Waterproofing-" + Guid.NewGuid().ToString("N"));
             ElementId instanceId;
             string familyName = "ARV_Гидроизоляция_Основа_" + Guid.NewGuid().ToString("N");
             try
             {
+                stage = "Создание документа семейства формы";
                 string template = FindMassTemplate();
                 if (template == null) return Result.Cancelled;
                 familyDoc = App.Application.NewFamilyDocument(template);
@@ -64,11 +62,14 @@ namespace ARV.Productivity
                 using (var transaction = new Transaction(familyDoc, "ARV — грани основы гидроизоляции"))
                 {
                     transaction.Start();
+                    stage = "Создание геометрии формы в семействе";
                     var form = FreeFormElement.Create(familyDoc, support);
                     familyDoc.Regenerate();
+                    stage = "Проверка геометрии формы в семействе";
                     WaterproofingLowerShell.ValidateCreatedElement(form);
                     RevitSupport.Commit(transaction);
                 }
+                stage = "Сохранение временного семейства формы";
                 Directory.CreateDirectory(folder);
                 familyDoc.SaveAs(Path.Combine(folder, familyName + ".rfa"), new SaveAsOptions());
                 // Loading a family requires the target document to have no open Transaction.
@@ -76,11 +77,13 @@ namespace ARV.Productivity
                 using (var group = new TransactionGroup(Doc, "ARV — основа гидроизоляции ФП"))
                 {
                     group.Start();
+                    stage = "Загрузка семейства формы в проект";
                     Family family = familyDoc.LoadFamily(Doc);
                     if (family == null) throw new InvalidOperationException("Не удалось загрузить основу в проект.");
                     using (var transaction = new Transaction(Doc, "ARV — разместить основу гидроизоляции"))
                     {
                         transaction.Start();
+                        stage = "Размещение формы в проекте";
                         var symbol = (FamilySymbol)Doc.GetElement(family.GetFamilySymbolIds().First());
                         if (!symbol.IsActive) symbol.Activate();
                         Doc.Regenerate();
@@ -89,12 +92,19 @@ namespace ARV.Productivity
                         var comment = instance.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
                         if (comment != null && !comment.IsReadOnly && comment.StorageType == StorageType.String)
                             comment.Set("ARV: объединение исходных тел по схеме Dynamo. Элементы: " +
-                                string.Join(", ", selected.Select(e => e.Id.ToString())));
+                                string.Join(", ", selected.Select(e => e.Id.ToString())) + ". " + endReport);
                         RevitSupport.Commit(transaction);
                     }
                     if (group.Assimilate() != TransactionStatus.Committed)
                         throw new InvalidOperationException("Revit не подтвердил создание основы.");
                 }
+            }
+            catch (Autodesk.Revit.Exceptions.RegenerationFailedException) { throw; }
+            catch (Autodesk.Revit.Exceptions.OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                ShowGeometryFailure(selected, geometry, stage, ex);
+                return Result.Cancelled;
             }
             finally
             {
@@ -120,8 +130,8 @@ namespace ARV.Productivity
             bool canPost = App.CanPostCommand(command);
             var dialog = new TaskDialog("ARV — Гидроизоляция ФП")
             {
-                MainInstruction = "Нижняя оболочка создана. Элементов: " + selected.Count + ". Крыша ещё не создана.",
-                MainContent = visibility + "\n\n" +
+                MainInstruction = "Нижняя оболочка создана. Элементов: " + selected.Count + ". ID формы: " + instanceId + ". Крыша ещё не создана.",
+                MainContent = visibility + "\n\n" + endReport + "\n\n" +
                     "В «Крыше по грани» выберите тип гидроизоляции, смещение 0 и расположение выбранных граней «Верх». " +
                     "Выберите нижние грани основы и нажмите «Создать крышу».\n\n" +
                     "Толщина слоёв задаётся типом крыши и измеряется по нормали. Типы не изменены. " +
@@ -145,6 +155,20 @@ namespace ARV.Productivity
                 }
             }
             return Result.Succeeded;
+        }
+
+        private void ShowGeometryFailure(IEnumerable<Element> sources, WaterproofingUnion geometry, string stage, Exception error)
+        {
+            string failure = "Этап: " + stage + ".\n\n" + error.Message;
+            var dialog = new TaskDialog("ARV — Гидроизоляция ФП")
+            {
+                MainInstruction = "Основа не создана. Исходные элементы не изменены.",
+                MainContent = failure,
+                CommonButtons = TaskDialogCommonButtons.Close
+            };
+            dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Сохранить геометрию ошибки");
+            if (dialog.Show() == TaskDialogResult.CommandLink1)
+                SaveDiagnosticGeometry(sources, null, geometry?.Body, geometry?.Origin, failure);
         }
 
         private void SaveDiagnosticGeometry(IEnumerable<Element> sources, Element result, Solid union = null, XYZ origin = null, string failure = null)

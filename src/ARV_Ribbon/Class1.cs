@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -47,6 +47,7 @@ namespace ARV_Ribbon
                 added += Add(app, "АР", "LayerFlag", "ARV.LayerFlag.SettingsCommand", "LayerFlagSettings.png", "Настройки флажка", "Параметр материала и исключения для флажка в текущем проекте", errors, group:"Флажок",parentIcon:"LayerFlag.png",split:true);
                 added += Add(app, "АР", "LayerFlag", "ARV.LayerFlag.UpdateFlagsCommand", "LayerFlagUpdate.png", "Обновить флажки", "Перечитать состав и параметры материалов всех связанных флажков проекта", errors, group:"Флажок",parentIcon:"LayerFlag.png",split:true);
                 added += Add(app, "Виды", "CreateBlankSheetsPlugin", "CreateBlankSheetsPlugin.CreateBlankSheetsCommand", "NewSheet.png", "Создать листы", "Создать листы с выбранной основной надписью", errors);
+                added += Add(app, "Виды", "CopyViewsWithRename", "CopyViewsWithRename.RenameCommand", "Rename.png", "Переименовать", "Заменить текст, добавить префикс или суффикс выбранным видам и листам", errors);
                 added += Add(app, "Виды", "CopyViewsWithRename", "CopyViewsWithRename.CopyViewsCommand", "CopyView.png", "Копировать\nвиды", "Копировать выбранные виды с переименованием", errors);
                 added += Add(app, "Виды", "PlaceViewsOnSheet", "PlaceViewsOnSheet.PlaceViewsCommand", "ViewsToSheets.png", "Виды\nна лист", "Разместить выбранные виды по алфавиту параметра «Имя вида»", errors);
                 added += Add(app, "КР", "Arv.Productivity", "ARV.Productivity.FoundationWaterproofingCommand", "FoundationWaterproofing.png", "Гидроизоляция\nФП", "Создать основу по нижним граням плиты и открыть крышу по грани; создание крыши завершается вручную", errors);

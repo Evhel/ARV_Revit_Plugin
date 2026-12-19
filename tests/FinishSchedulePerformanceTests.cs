@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -68,6 +68,13 @@ internal static class FinishSchedulePerformanceTests
     }
     static void Main()
     {
+        var flagDoc=Demo();var flagCommand=new OptimizedCommand();
+        Check(!Run(flagCommand,flagDoc).StartsWith("ERROR:"),"finish flagDoc run");
+        Check(RoomAt(flagDoc).Parameters["ВО_Чистовая"].AsInteger()==1,"finish flag yes");
+        foreach(var element in flagDoc.Elements.Where(e=>!(e is Room)&&!(e is ElementType)))element.Parameters["ADSK_Группирование"].Value="orphan";
+        Check(!Run(flagCommand,flagDoc).StartsWith("ERROR:"),"finish rerun after removing all matches");
+        Check(flagDoc.Elements.OfType<Room>().All(r=>r.Parameters["ВО_Чистовая"].AsInteger()==0),"finish flagDoc reset to no");
+        foreach(var filters in new[]{new[]{"Wall","Нет","Нет"},new[]{"Нет","Ceiling","Нет"},new[]{"Нет","Нет","Plinth"}}){var only=Demo();Check(!Run(new OptimizedCommand(),only,filters[0],filters[1],filters[2]).StartsWith("ERROR:")&&RoomAt(only).Parameters["ВО_Чистовая"].AsInteger()==1,"finish wall/ceiling/plinth independently");}
         foreach(string culture in new[]{"ru-RU","en-US"})
         {
             CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(culture);

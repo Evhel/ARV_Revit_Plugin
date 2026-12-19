@@ -82,6 +82,10 @@ class WaterproofingDiagnosticTests
         Check(union.Faces[1].NormalSamples[0][0][2]==300,"normal sample in project coordinates");
         Check(data.Solids[0].Faces[0].Origin[0]==0&&body.Faces[0].Shift.X==0&&!body.Disposed,"source and original union unchanged");
         Check(SolidUtils.LastCopy.Disposed,"temporary union disposed");
+        WaterproofingDiagnostics.Save(path,new[]{source},null,null,null,"Source union failed before a body existed");
+        data=Read(path);
+        Check(data.Solids.Count==1&&data.Solids[0].Role=="source","early union failure exports sources without union or result");
+        Check(data.Failure=="Source union failed before a body existed"&&data.Solids[0].Faces.Count==2,"early failure stage and original roof faces retained");
         var sheet=new Solid{Sheet=true,Faces=new List<Face>{new PlanarFace()}};
         WaterproofingDiagnostics.Save(path,new[]{source},new Element{Id=18,Geometry=new List<Solid>{sheet}});
         data=Read(path);Check(data.Solids.Count==2&&data.Solids[1].Role=="result"&&data.Solids[1].Volume==0,"successful legacy export includes zero-volume sheet");

@@ -23,6 +23,9 @@ $support=[IO.File]::ReadAllText((Join-Path $RepositoryRoot 'src/Common/RevitSupp
 $fixture+='namespace ARV.Common {public static class RevitSupport {'
 foreach($name in @('public static string Text','public static Parameter Require','public static void SetText','public static void SetNumber')){$fixture+=Method $support $name}
 $fixture+='}internal static class ElementIds{internal static int GetIdValue(this Autodesk.Revit.DB.ElementId id)=>id.IntegerValue;internal static Autodesk.Revit.DB.ElementId Create(long id)=>new Autodesk.Revit.DB.ElementId(checked((int)id));}}'
+# Parameter binding is a Revit integration boundary; use an in-memory binding for calculation tests.
+$flag=[IO.File]::ReadAllText((Join-Path $RepositoryRoot 'src/Common/RoomFinishFlag.cs'))
+$fixture+='namespace ARV.Common{internal static class RoomFinishFlag{internal static void Ensure(Document doc,string name){foreach(var room in doc.Elements.OfType<Room>()){if(!room.Parameters.ContainsKey(name))room.Add(name,0,StorageType.Integer);}}'+(Method $flag 'internal static void Set')+'}}'
 $actual=Join-Path $out 'ActualMethods.cs';[IO.File]::WriteAllText($actual,$fixture,[Text.UTF8Encoding]::new($true))
 $locator=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $msbuild=& $locator -latest -products '*' -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1

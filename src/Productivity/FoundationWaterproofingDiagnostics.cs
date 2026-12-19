@@ -15,7 +15,7 @@ namespace ARV.Productivity
     {
         internal static void Save(string path, IEnumerable<Element> sources, Element result, Solid union = null, XYZ origin = null, string failure = null)
         {
-            var capture = new GeometryCapture { Format = "ARV.Waterproofing.Geometry.v1", Units = "feet", FeetToMillimetres = 304.8, Failure = failure };
+            var capture = new GeometryCapture { PluginVersion = typeof(WaterproofingDiagnostics).Assembly.GetName().Version.ToString(), Format = "ARV.Waterproofing.Geometry.v1", Units = "feet", FeetToMillimetres = 304.8, Failure = failure };
             foreach (var source in sources) Capture(source, "source", capture);
             if (result != null) Capture(result, "result", capture);
             if (union != null)
@@ -82,6 +82,7 @@ namespace ARV.Productivity
     }
     [DataContract] internal sealed class GeometryCapture
     {
+        [DataMember(EmitDefaultValue = false)] public string PluginVersion;
         [DataMember] public string Format;
         [DataMember(EmitDefaultValue = false)] public string Failure;
         [DataMember] public string Units;

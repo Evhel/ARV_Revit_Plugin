@@ -44,10 +44,10 @@ namespace Autodesk.Revit.DB
     public enum BooleanOperationsType{Union}
     public static class BooleanOperationsUtils
     {
-        public static int Calls;public static bool Fail;
+        public static int Calls;public static bool Fail;public static Exception Failure;public static Solid First,Second;
         public static Solid ExecuteBooleanOperation(Solid a,Solid b,BooleanOperationsType operation)
         {
-            Calls++;if(Fail)throw new InvalidOperationException("native union failed");
+            Calls++;First=a;Second=b;if(Failure!=null)throw Failure;if(Fail)throw new InvalidOperationException("native union failed");
             return new Solid{Volume=a.Volume+b.Volume,Shapes=a.Shapes.Concat(b.Shapes).ToList(),Box=new BoundingBoxXYZ{Min=new XYZ(Math.Min(a.Box.Min.X,b.Box.Min.X),Math.Min(a.Box.Min.Y,b.Box.Min.Y),Math.Min(a.Box.Min.Z,b.Box.Min.Z)),Max=new XYZ(Math.Max(a.Box.Max.X,b.Box.Max.X),Math.Max(a.Box.Max.Y,b.Box.Max.Y),Math.Max(a.Box.Max.Z,b.Box.Max.Z))}};
         }
     }
@@ -102,7 +102,7 @@ namespace Autodesk.Revit.DB
     }
     public class SubTransaction:Transaction{public SubTransaction(Document doc):base(doc,""){} }
 }
-namespace Autodesk.Revit.Exceptions{public class RegenerationFailedException:Exception{}}
+namespace Autodesk.Revit.Exceptions{public class RegenerationFailedException:Exception{} public class InvalidOperationException:Exception{public InvalidOperationException(string message):base(message){}}}
 namespace ARV.Common
 {
     public static class ElementIds{public static ElementId Create(BuiltInCategory c)=>new ElementId((int)c);public static ElementId Create(BuiltInParameter p)=>new ElementId((int)p);}
@@ -141,6 +141,25 @@ class WaterproofingTests
         var empty=Source(4,new Solid{Volume=0});warnings.Clear();using(var result=WaterproofingUnion.Build(new[]{slab,empty},warnings))Check(result.SolidCount==1&&warnings.Count==1,"zero-volume entries filtered with report");
         try{WaterproofingUnion.Build(new[]{empty},warnings);Check(false,"empty geometry must fail");}catch(InvalidOperationException){checks++;}
         BooleanOperationsUtils.Fail=true;try{try{WaterproofingUnion.Build(new[]{slab,nested},warnings);Check(false,"union error must propagate");}catch(InvalidOperationException){checks++;}}finally{BooleanOperationsUtils.Fail=false;}
+        var nativeFailure=new Autodesk.Revit.Exceptions.InvalidOperationException("native Boolean failed");
+        BooleanOperationsUtils.Failure=nativeFailure;
+        try
+        {
+            try{WaterproofingUnion.Build(new[]{slab,nested},warnings);Check(false,"native failure must not succeed");}
+            catch(InvalidOperationException ex)
+            {
+                Check(ReferenceEquals(ex.InnerException,nativeFailure),"Revit exception retained as cause");
+                Check(ex.Message.Contains("2 из 2")&&ex.Message.Contains("native Boolean failed"),"source union stage and original error retained");
+                Check(BooleanOperationsUtils.First.Disposed&&BooleanOperationsUtils.Second.Disposed,"failed source union releases temporary solids");
+                Check(!original.Disposed,"failed union does not dispose model geometry");
+            }
+            try{WaterproofingUnion.Unite(original,original,"Lower shell segment 7 of 24");Check(false,"shell failure must not succeed");}
+            catch(InvalidOperationException ex){Check(ex.Message.StartsWith("Lower shell segment 7 of 24")&&ReferenceEquals(ex.InnerException,nativeFailure),"shell stage retained for exporter");}
+            var regeneration=new Autodesk.Revit.Exceptions.RegenerationFailedException();BooleanOperationsUtils.Failure=regeneration;
+            try{WaterproofingUnion.Unite(original,original,"stage");Check(false,"regeneration failure must propagate");}
+            catch(Autodesk.Revit.Exceptions.RegenerationFailedException ex){Check(ReferenceEquals(ex,regeneration),"regeneration failure is never wrapped as recoverable geometry failure");}
+        }
+        finally{BooleanOperationsUtils.Failure=null;}
         Check(WaterproofingUnion.CanSelect(slab)&&!WaterproofingUnion.CanSelect(new RevitLinkInstance())&&!WaterproofingUnion.CanSelect(new ImportInstance()),"source model selection");
         Check(!WaterproofingUnion.CanSelect(new ElementType())&&!WaterproofingUnion.CanSelect(new Element{ViewSpecific=true}),"non-model objects excluded");
         var sheet=Body("open lower shell",0,0,0);sheet.Volume=0;sheet.Faces.Size=4;var sheetSource=Source(11,sheet);

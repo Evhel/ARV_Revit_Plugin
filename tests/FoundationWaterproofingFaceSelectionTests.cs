@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ARV.Productivity;
@@ -10,10 +10,16 @@ namespace Autodesk.Revit.DB
         public double X,Y,Z;
         public XYZ(double x,double y,double z){X=x;Y=y;Z=z;}
         public static XYZ operator +(XYZ a,XYZ b)=>new XYZ(a.X+b.X,a.Y+b.Y,a.Z+b.Z);
+        public static XYZ operator -(XYZ a,XYZ b)=>new XYZ(a.X-b.X,a.Y-b.Y,a.Z-b.Z);
+        public static XYZ operator *(XYZ a,double s)=>new XYZ(a.X*s,a.Y*s,a.Z*s);
+        public double DotProduct(XYZ p)=>X*p.X+Y*p.Y+Z*p.Z;
+        public XYZ CrossProduct(XYZ p)=>new XYZ(Y*p.Z-Z*p.Y,Z*p.X-X*p.Z,X*p.Y-Y*p.X);
+        public double GetLength()=>Math.Sqrt(X*X+Y*Y+Z*Z);
         public static XYZ operator /(XYZ a,double s)=>new XYZ(a.X/s,a.Y/s,a.Z/s);
         public XYZ Normalize(){double l=Math.Sqrt(X*X+Y*Y+Z*Z);return this/l;}
     }
     public class UV{public double U,V;public UV(double u,double v){U=u;V=v;}}
+    public class BoundingBoxUV:IDisposable {public UV Min=new UV(0,0),Max=new UV(1,1);public void Dispose(){}}
     public class IntersectionResult:IDisposable{public UV UVPoint;public void Dispose(){}}
     public class MeshTriangle
     {
@@ -26,15 +32,25 @@ namespace Autodesk.Revit.DB
         public MeshTriangle get_Triangle(int i)=>new MeshTriangle{Points=new[]{Vertices[0],Vertices[1],Vertices[2]}};
         public void Dispose(){Disposed=true;}
     }
+    public class Surface:IDisposable
+    {
+        public bool CanProject;
+        public void Project(XYZ point,out UV uv,out double distance){if(!CanProject)throw new InvalidOperationException("support projection failed");uv=new UV(point.X,point.Y);distance=0;}
+        public void Dispose(){}
+    }
     public class Face
     {
+        public bool SurfaceCanProject;public Surface GetSurface()=>new Surface{CanProject=SurfaceCanProject};
         public Func<UV,XYZ> Normal=p=>new XYZ(1,0,0);
+        public BoundingBoxUV Bounds=new BoundingBoxUV();public BoundingBoxUV GetBoundingBox()=>Bounds;
         public Mesh Mesh=new Mesh();public bool ProjectFails;public int Calls;
         public Mesh Triangulate()=>Mesh;
         public IntersectionResult Project(XYZ p)=>ProjectFails?null:new IntersectionResult{UVPoint=new UV(p.X,p.Y)};
         public XYZ ComputeNormal(UV p){Calls++;return Normal(p);}
     }
-    public class RuledFace:Face{}
+    public class Curve:IDisposable { public bool IsBound=true; public virtual XYZ GetEndPoint(int i)=>null; public void Dispose(){} }
+    public class Line:Curve { public XYZ A,B; public override XYZ GetEndPoint(int i)=>i==0?A:B; }
+    public class RuledFace:Face { public Curve First,Second; public Curve get_Curve(int i)=>i==0?First:Second; }
     public class PlanarFace:Face{public XYZ FaceNormal;}
     public class CylindricalFace:Face{public XYZ Axis;}
     public class Solid{public IList<Face> Faces=new List<Face>();}
@@ -49,6 +65,12 @@ class FoundationWaterproofingFaceSelectionTests
     {
         try{WaterproofingFaceSelection.SelectBottoms(solid);throw new Exception("Not rejected: "+label);}
         catch(InvalidOperationException ex){Check(ex.Message.Contains(expected),label);}
+    }
+    static RuledFace Patch(XYZ a,XYZ b,XYZ c,XYZ d)
+    {
+        Func<double,double,XYZ> n=(u,v)=>((b-a)*(1-v)+(d-c)*v).CrossProduct((c-a)*(1-u)+(d-b)*u);
+        double sign=n(.5,.5).Z<0?1:-1;
+        return new RuledFace{First=new Line{A=a,B=b},Second=new Line{A=c,B=d},Normal=p=>n(p.U,p.V).Normalize()*sign};
     }
     static void Main()
     {
@@ -100,6 +122,36 @@ class FoundationWaterproofingFaceSelectionTests
         Rejected(With(tilted(1)),"НИЖНЯЯ","one degree curved slope not silently dropped");
         var mixedRuled=tilted(0.01);mixedRuled.Normal=p=>new XYZ(1,0,p.U>0.9?-0.5:-0.0001);
         Rejected(With(mixedRuled),"НИЖНЯЯ","near-vertical region does not hide a genuine downward region");
+        var patch=Patch(new XYZ(0,0,0),new XYZ(1,0,0),new XYZ(0,3,3),new XYZ(1,3.0000003,3));
+        string reason;
+        Check(WaterproofingFaceSelection.IsDownwardBilinear(patch,out reason),"genuine almost-planar ruled patch certified");
+        var selected=WaterproofingFaceSelection.SelectBottoms(With(patch));
+        Check(selected.Count==2&&ReferenceEquals(selected[1],patch),"original ruled face included without flattening");
+        Check(patch.First.GetEndPoint(1).X==1&&patch.Second.GetEndPoint(1).Y==3.0000003,"all ruled control endpoints retained");
+        var bent=Patch(new XYZ(0,0,0),new XYZ(1,0,0),new XYZ(0,3,1),new XYZ(1,3,5));
+        Check(WaterproofingFaceSelection.IsDownwardBilinear(bent,out reason),"warped bilinear patch retained exactly");
+        var folded=Patch(new XYZ(0,0,0),new XYZ(2,0,0),new XYZ(2,1,1),new XYZ(0,1,1));
+        Check(!WaterproofingFaceSelection.IsDownwardBilinear(folded,out reason),"UV fold not accepted from sampled normals");
+        var flipped=Patch(new XYZ(0,0,0),new XYZ(1,0,0),new XYZ(0,1,1),new XYZ(1,1,1));var oldNormal=flipped.Normal;flipped.Normal=p=>oldNormal(p)*-1;
+        Check(!WaterproofingFaceSelection.IsDownwardBilinear(flipped,out reason),"upward orientation rejected");
+        var extended=Patch(new XYZ(0,0,0),new XYZ(2,0,0),new XYZ(.9,1,1),new XYZ(1.1,1,1));
+        Check(WaterproofingFaceSelection.IsDownwardBilinear(extended,out reason),"bounded profile patch is downward");
+        extended.Bounds.Max.V=2;
+        Check(!WaterproofingFaceSelection.IsDownwardBilinear(extended,out reason),"full native UV bounds checked instead of assumed unit square");
+        var collapsed=Patch(new XYZ(0,0,0),new XYZ(0,0,0),new XYZ(0,1,1),new XYZ(1,1,1));
+        Check(!WaterproofingFaceSelection.IsDownwardBilinear(collapsed,out reason),"singular corner rejected");
+        var curvedProfile=Patch(new XYZ(0,0,0),new XYZ(1,0,0),new XYZ(0,1,1),new XYZ(1,1,1));curvedProfile.First=new Curve();
+        Check(!WaterproofingFaceSelection.IsDownwardBilinear(curvedProfile,out reason)&&reason.Contains("Curve"),"unsupported curved generating profile explicit");
+        var unbound=Patch(new XYZ(0,0,0),new XYZ(1,0,0),new XYZ(0,1,1),new XYZ(1,1,1));unbound.First.IsBound=false;
+        Check(!WaterproofingFaceSelection.IsDownwardBilinear(unbound,out reason),"unbounded generating profile rejected");
+        Check(WaterproofingFaceSelection.IsDownwardOnly(new Face{Normal=p=>new XYZ(0,0,-1)}),"native Hermite representation validates by actual normals");
+        Check(!WaterproofingFaceSelection.IsDownwardOnly(new Face{Normal=p=>new XYZ(1,0,0)}),"output vertical surface rejected");
+        Check(!WaterproofingFaceSelection.IsDownwardOnly(new Face{Normal=p=>new XYZ(0,0,p.U>.9?1:-1)}),"output mixed surface rejected");
+        Check(!WaterproofingFaceSelection.IsDownwardOnly(new Face{Normal=p=>new XYZ(0,0,p.U>.2&&p.U<.5&&p.V>.2&&p.V<.5?1:-1)}),"output interior upward part rejected");
+        Check(WaterproofingFaceSelection.IsDownwardOnly(new Face{ProjectFails=true,SurfaceCanProject=true,Normal=p=>new XYZ(0,0,-1)}),"output boundary sample uses the unchanged underlying surface");
+        var failedSurface=new Face{ProjectFails=true,Normal=p=>new XYZ(0,0,-1)};
+        try{WaterproofingFaceSelection.IsDownwardOnly(failedSurface);throw new Exception("failed support projection hidden");}
+        catch(InvalidOperationException){Check(failedSurface.Mesh.Disposed,"unresolvable output projection still fails and releases mesh");}
         Console.WriteLine("PASS: "+checks+" actual face-selection checks on API doubles. No native geometry execution.");
     }
 }

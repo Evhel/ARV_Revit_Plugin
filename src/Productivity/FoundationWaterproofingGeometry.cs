@@ -45,13 +45,15 @@ namespace ARV.Productivity
                         }
                 var origin = new XYZ(x, y, z);
                 var move = Transform.CreateTranslation(-origin);
+                int index = 0;
                 foreach (var source in sources)
                     using (var local = SolidUtils.CreateTransformed(source, move))
                     {
+                        index++;
                         if (joined == null) joined = SolidUtils.CreateTransformed(local, Transform.Identity);
                         else
                         {
-                            var next = BooleanOperationsUtils.ExecuteBooleanOperation(joined, local, BooleanOperationsType.Union);
+                            var next = Unite(joined, local, "Объединение исходных тел: " + index + " из " + sources.Count + ".");
                             joined.Dispose();
                             joined = next;
                         }
@@ -65,6 +67,17 @@ namespace ARV.Productivity
                 joined?.Dispose();
                 foreach (var source in sources) source.Dispose();
             }
+        }
+
+        // Revit's InvalidOperationException is not System.InvalidOperationException.
+        // Preserve the native cause, but add the stage before it reaches the export dialog.
+        internal static Solid Unite(Solid first, Solid second, string stage)
+        {
+            try { return BooleanOperationsUtils.ExecuteBooleanOperation(first, second, BooleanOperationsType.Union); }
+            catch (Autodesk.Revit.Exceptions.InvalidOperationException ex)
+            { throw new InvalidOperationException(stage + "\n\n" + ex.Message, ex); }
+            catch (InvalidOperationException ex)
+            { throw new InvalidOperationException(stage + "\n\n" + ex.Message, ex); }
         }
 
         internal static void Collect(GeometryElement geometry, Transform transform, IList<Solid> solids, bool includeSheets = false)

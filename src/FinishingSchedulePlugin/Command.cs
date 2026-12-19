@@ -68,6 +68,8 @@ namespace FinishingSchedulePlugin
                 throw new InvalidOperationException("В проекте не найдено помещений.");
             }
 
+            RoomFinishFlag.Ensure(doc, "ВО_Чистовая");
+
             // Build per-run indexes; no cache survives changes to the model between commands.
             var types = new FinishTypeCache(doc);
             var allWalls = wallGroupFilter == "Нет" && plinthGroupFilter == "Нет" ? new List<Element>() :
@@ -93,13 +95,12 @@ namespace FinishingSchedulePlugin
                 if (room == null)
                     continue;
 
+
                 Parameter roomNumberParam = room.LookupParameter("Номер") ?? room.LookupParameter("Number");
-                if (roomNumberParam == null)
-                    continue;
+                if (roomNumberParam == null) { RoomFinishFlag.Set(room, "ВО_Чистовая", false); continue; }
 
                 string roomNumber = ARV.Common.RevitSupport.Text(roomNumberParam);
-                if (string.IsNullOrEmpty(roomNumber))
-                    continue;
+                if (string.IsNullOrEmpty(roomNumber)) { RoomFinishFlag.Set(room, "ВО_Чистовая", false); continue; }
 
                 if(plinthGroupFilter != "Нет") UpdateSkirting(room, plinthsByRoom, skirtingByRoom, types, factor);
 
@@ -111,6 +112,8 @@ namespace FinishingSchedulePlugin
 
                 Parameter skirtingParam = room.LookupParameter("Тип плинтуса");
                 string skirtingValue = skirtingParam != null ? ARV.Common.RevitSupport.Text(skirtingParam) : "";
+
+                RoomFinishFlag.Set(room, "ВО_Чистовая", wallMaterials.Count > 0 || ceilingMaterials.Count > 0 || !string.IsNullOrWhiteSpace(skirtingValue));
 
                 // 🔧 Ключ группировки формируется из отсортированных списков
                 string ceilingKey = ceilingMaterials.Count > 0 ? string.Join(";", ceilingMaterials.Select(m => m.MaterialName)) : "";

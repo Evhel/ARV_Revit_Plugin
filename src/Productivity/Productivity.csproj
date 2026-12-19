@@ -1,4 +1,4 @@
-﻿<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')"/>
   <PropertyGroup>
     <Configuration Condition="'$(Configuration)'==''">Debug</Configuration><Platform Condition="'$(Platform)'==''">AnyCPU</Platform>
@@ -19,7 +19,7 @@
     <Compile Include="ModelsToTemplatesWindow.xaml.cs"><DependentUpon>ModelsToTemplatesWindow.xaml</DependentUpon></Compile>
     <Page Include="ModelsToTemplatesWindow.xaml"><Generator>MSBuild:Compile</Generator></Page>
     <Resource Include="..\ARV_Ribbon\Images\ModelsToTemplates.png"><Link>Common\ModelsToTemplates.png</Link></Resource>
-    <Compile Include="FoundationWaterproofingCommand.cs"/><Compile Include="FoundationWaterproofingGeometry.cs"/><Compile Include="FoundationWaterproofingLowerShell.cs"/><Compile Include="FoundationWaterproofingFaceSelection.cs"/><Compile Include="FoundationWaterproofingView.cs"/><Compile Include="FoundationWaterproofingDiagnostics.cs"/><Compile Include="Core.cs"/><Compile Include="ToolWindow.xaml.cs"><DependentUpon>ToolWindow.xaml</DependentUpon></Compile>
+    <Compile Include="FoundationWaterproofingCommand.cs"/><Compile Include="FoundationWaterproofingGeometry.cs"/><Compile Include="FoundationWaterproofingLowerShell.cs"/><Compile Include="FoundationWaterproofingProjection.cs"/><Compile Include="FoundationWaterproofingSurfaceCopy.cs"/><Compile Include="FoundationWaterproofingEnds.cs"/><Compile Include="FoundationWaterproofingFaceSelection.cs"/><Compile Include="FoundationWaterproofingView.cs"/><Compile Include="FoundationWaterproofingDiagnostics.cs"/><Compile Include="Core.cs"/><Compile Include="ToolWindow.xaml.cs"><DependentUpon>ToolWindow.xaml</DependentUpon></Compile>
     <Compile Include="ModelTools.cs"/><Compile Include="ColorTools.cs"/><Compile Include="RoomTools.cs"/><Compile Include="RoomTagCornerPlacement.cs"/><Compile Include="DrawingTools.cs"/><Compile Include="MasonryRoomGeometry.cs"/><Compile Include="MasonryPlanIntervals.cs"/><Compile Include="DimensionLane.cs"/><Compile Include="ToolMath.cs"/>
     <Compile Include="SessionServices.cs"/><Compile Include="ColorCommands.cs"/><Compile Include="DrawingCommands.cs"/>
     <Compile Include="UpdateRoomNumbersCommand.cs"/><Compile Include="RoomNumberUpdateLogic.cs"/>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -24,7 +24,7 @@ internal static class QuantitySchedulePerformanceTests
         return doc;
     }
     static Dictionary<int,ElementId> Types(params int[] columns){return columns.ToDictionary(c=>c,c=>new ElementId(c));}
-    static string State(Document doc){return string.Join("\n",doc.Elements.Where(e=>e is Room||e is Floor).SelectMany(e=>e.Parameters.OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>e.Id+"|"+p.Key+"|"+(p.Value.Value is double?((double)p.Value.Value).ToString("R",CultureInfo.InvariantCulture):Convert.ToString(p.Value.Value,CultureInfo.InvariantCulture)))));}
+    static string State(Document doc){return string.Join("\n",doc.Elements.Where(e=>e is Room||e is Floor).SelectMany(e=>e.Parameters.Where(p=>p.Key!="ВО_Черновая").OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>e.Id+"|"+p.Key+"|"+(p.Value.Value is double?((double)p.Value.Value).ToString("R",CultureInfo.InvariantCulture):Convert.ToString(p.Value.Value,CultureInfo.InvariantCulture)))));}
     static string Result(CalculateResult r){return r.Success+"|"+r.ErrorMessage+"|"+r.RoomsCount+"|"+r.TotalWallsCount+"|"+r.FilteredWallsCount;}
     static void RoughCompare(string label,Action<Document> change=null,double reserve=10,Dictionary<int,ElementId> types=null)
     {
@@ -63,6 +63,14 @@ internal static class QuantitySchedulePerformanceTests
     }
     static void Main()
     {
+        var flags=Rough();var flagCalculator=new OptimizedWallStartCalculator(flags);
+        Check(flagCalculator.CalculateAndWrite(Types(1),0).Success,"rough flags run");
+        Check(flags.Elements.OfType<Room>().All(r=>r.Parameters["ВО_Черновая"].AsInteger()==1),"rough flags yes");
+        foreach(var wall in flags.Elements.OfType<Wall>())wall.Parameters["ADSK_Группирование"].Value="orphan";
+        Check(flagCalculator.CalculateAndWrite(Types(1),0).Success,"rough flags rerun");
+        Check(flags.Elements.OfType<Room>().All(r=>r.Parameters["ВО_Черновая"].AsInteger()==0),"rough flags reset no");
+        var nonSelected=Rough();foreach(var wall in nonSelected.Elements.OfType<Wall>())wall.TypeId=new ElementId(2);
+        Check(new OptimizedWallStartCalculator(nonSelected).CalculateAndWrite(Types(1),0).Success&&nonSelected.Elements.OfType<Room>().All(r=>r.Parameters["ВО_Черновая"].AsInteger()==0),"rough only selected types count");
         foreach(var culture in new[]{"ru-RU","en-US"})
         {
             CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(culture);

@@ -1,4 +1,4 @@
-﻿param([string]$RepositoryRoot=(Split-Path $PSScriptRoot -Parent),[string]$Version='1.34.0')
+﻿param([string]$RepositoryRoot=(Split-Path $PSScriptRoot -Parent),[string]$Version='1.35.5')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
 $root=[IO.Path]::GetFullPath($RepositoryRoot)
@@ -16,7 +16,7 @@ finally{$archive.Dispose()}
 $check=[IO.Compression.ZipFile]::OpenRead($zip)
 try{
  $entries=@($check.Entries|ForEach-Object FullName)
- foreach($required in @('ARV_Revit_Plugin.sln','build.ps1','src/Productivity/Productivity.csproj','src/Productivity/ModelTools.cs','src/Productivity/ToolWindow.xaml','docs/PRODUCTIVITY_RU.md','src/RoofLayerHost/Command.cs','src/RoofLayerHost/ResultView.cs','src/ARV_Ribbon/Images/ConcreteLayer.svg')){if($entries -notcontains $required){throw ('Missing source: '+$required)}}
+ foreach($required in @('ARV_Revit_Plugin.sln','build.ps1','src/Productivity/Productivity.csproj','src/Productivity/ModelTools.cs','src/Productivity/ToolWindow.xaml','docs/PRODUCTIVITY_RU.md','src/RoofLayerHost/Command.cs','src/RoofLayerHost/ResultView.cs','src/ARV_Ribbon/Images/ConcreteLayer.svg','src/CopyViewsWithRename/RenameCommand.cs','src/CopyViewsWithRename/RenamePlan.cs','src/CopyViewsWithRename/RenameWindow.xaml','src/ARV_Ribbon/Images/Rename.svg','docs/RENAME_RU.md','src/Productivity/FoundationWaterproofingProjection.cs','tests/check-waterproofing-projection.ps1','tests/WaterproofingProjectionTests.cs','src/Productivity/FoundationWaterproofingSurfaceCopy.cs','tests/check-waterproofing-surface-copy.ps1','tests/WaterproofingSurfaceCopyTests.cs')){if($entries -notcontains $required){throw ('Missing source: '+$required)}}
  if($entries|Where-Object{$_ -match '(^|/)(bin|obj|\.git|\.vs)/|\.(dll|exe|pdb)$'}){throw 'Generated binaries in source archive.'}
  if(@($check.Entries).Count -ne @($sourceFiles).Count){throw 'Incomplete source archive.'}
  foreach($entry in $check.Entries){$stream=$entry.Open();$sha=[Security.Cryptography.SHA256]::Create();try{$hash=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')}finally{$stream.Dispose();$sha.Dispose()};if($hash -ne (Get-FileHash -LiteralPath (Join-Path $root $entry.FullName)).Hash){throw ('Source ZIP mismatch: '+$entry.FullName)}}

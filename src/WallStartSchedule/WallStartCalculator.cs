@@ -62,6 +62,7 @@ namespace WallStartSchedule
                 using (var transaction = new Transaction(doc, "Черновая отделка стен"))
                 {
                     transaction.Start();
+                    RoomFinishFlag.Ensure(doc, "ВО_Черновая");
                     foreach (var room in rooms)
                     {
                         Dictionary<ArvId,List<Wall>> roomWalls;byRoom.TryGetValue(room.Number,out roomWalls);
@@ -90,6 +91,7 @@ namespace WallStartSchedule
                             RevitSupport.SetText(room,MaterialParameter(column),description);
                             RevitSupport.SetNumber(room,AreaParameter(column),area);
                         }
+                        RoomFinishFlag.Set(room, "ВО_Черновая", present.Count > 0);
                         string key = string.Join(",", present);
                         if (!groupRooms.ContainsKey(key)) groupRooms[key] = new List<Room>();
                         groupRooms[key].Add(room);

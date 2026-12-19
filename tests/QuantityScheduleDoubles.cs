@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,7 +49,7 @@ namespace Autodesk.Revit.DB
         public Element Owner;public Element Element{get{return Owner;}}public ElementId Id;public Definition Definition;public string Name;public object Value;public StorageType StorageType;public bool IsReadOnly,Reject,IgnoreSet,Shared;public Guid GuidValue;
         public bool IsShared{get{Owner.Document.KeyReads++;return Shared;}}public Guid GUID{get{return GuidValue;}}
         public bool HasValue{get{return Value!=null;}}public string AsString(){return (string)Value;}public string AsValueString(){return Convert.ToString(Value,System.Globalization.CultureInfo.CurrentCulture);}public double AsDouble(){return (double)Value;}
-        public bool Set(string value){return Write(value);}public bool Set(double value){return Write(value);}
+        public int AsInteger(){return (int)Value;}public bool Set(int value){return Write(value);}public bool Set(string value){return Write(value);}public bool Set(double value){return Write(value);}
         bool Write(object value){if(IsReadOnly)throw new InvalidOperationException("readonly");if(Reject)return false;if(IgnoreSet)return true;Owner.Document.Writes++;Value=value;return true;}
     }
     public class Document
