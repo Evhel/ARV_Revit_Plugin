@@ -1,12 +1,13 @@
 ﻿param(
     [ValidateSet('2022','2024')][string]$RevitYear = '2022',
     [string]$RevitApiPath,
-    [string]$MSBuildPath
+    [string]$MSBuildPath,
+    [string]$DistributionPath = (Join-Path $PSScriptRoot 'dist')
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.35.5'
+$version = '1.35.10'
 if (-not $RevitApiPath) { $RevitApiPath = "C:\Program Files\Autodesk\Revit $RevitYear" }
-$releaseZip = Join-Path $PSScriptRoot ("dist\ARV_Revit_Plugin_Revit${RevitYear}_v$version.zip")
+$releaseZip = Join-Path $DistributionPath ("ARV_Revit_Plugin_Revit${RevitYear}_v$version.zip")
 if (Test-Path -LiteralPath $releaseZip) { throw ('Release archive already exists; preserve it or choose a new version: ' + $releaseZip) }
 if (-not $MSBuildPath) {
     $locator = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -26,7 +27,7 @@ if ($apiMajor -ne ([int]$RevitYear - 2000)) { throw 'RevitApiPath does not match
 if ($LASTEXITCODE -ne 0) { throw ('Build failed: ' + $log) }
 if (Select-String -LiteralPath $log -Pattern ': warning ') { throw ('Build has warnings: ' + $log) }
 # This directory contains only generated deployment files. Never touch installed add-ins.
-$dist = Join-Path $PSScriptRoot 'dist'
+$dist = $DistributionPath
 $package = [IO.Path]::GetFullPath((Join-Path $dist ("Revit$RevitYear")))
 if (-not $package.StartsWith([IO.Path]::GetFullPath($PSScriptRoot) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe package path.' }
 # Preserve the staging directory itself: Explorer or a shell may be using it as its current directory.

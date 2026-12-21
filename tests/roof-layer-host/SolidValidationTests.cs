@@ -149,6 +149,12 @@ class QueryTests
   var outside=0.0011/304.8;
   Reject(()=>SolidValidation.Contains(full,new[]{Solid.Box(0,0,sourceTop-.1,10,10,sourceTop+outside)}),"above geometric comparison tolerance");
   Reject(()=>SolidValidation.Contains(full,new[]{Solid.Box(0,0,-outside,10,10,.1)}),"below geometric comparison tolerance");
+  var deviation=0.001145/304.8;
+  var copy=Solid.Box(0,0,-deviation,10,10,sourceTop-deviation);
+  SolidValidation.Same(new[]{full},new[]{copy},familyCopy:true);checks++;
+  Reject(()=>SolidValidation.Same(new[]{full},new[]{copy}),"original precision retained");
+  var realMove=0.011/304.8;
+  Reject(()=>SolidValidation.Same(new[]{full},new[]{Solid.Box(0,0,-realMove,10,10,sourceTop-realMove)},familyCopy:true),"family shift above limit");
   var diagonal=0.0008/304.8;
   Reject(()=>SolidValidation.Same(new[]{exact},new[]{Solid.Box(exact.Min[0]+diagonal,exact.Min[1]+diagonal,exact.Min[2],exact.Max[0]+diagonal,exact.Max[1]+diagonal,exact.Max[2])}),"diagonal distance still checked beyond component bbox margin");
   Console.WriteLine("PASS: "+checks+" containment/boundary checks on actual validator with query doubles. No Boolean API available in doubles; no native Revit execution.");

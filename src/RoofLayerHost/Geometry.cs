@@ -67,27 +67,85 @@ namespace ARV.RoofLayerHost
             var output=new List<TopPoint>();
             foreach(var face in Tops(roof))
                 foreach(var loop in face.GetEdgesAsCurveLoops())foreach(var curve in loop)
-                    foreach(var p in curve.Tessellate().Concat(new[]{curve.Evaluate(.5,true)}))
-                        using(var projected=face.Project(p))
-                        {
-                            if(projected==null)throw new InvalidOperationException("Не удалось проверить верх крыши.");
-                            var n=face.ComputeNormal(projected.UVPoint);
-                            output.Add(new TopPoint{Point=new XYZ(p.X,p.Y,p.Z),Normal=new XYZ(n.X,n.Y,n.Z)});
-                        }
+                    foreach(var p in Enumerable.Range(0, 5).Select(i => curve.IsBound
+                        ? curve.Evaluate(i / 4.0, true)
+                        : curve.Evaluate(curve.Period * i / 5.0, false)))
+                    {
+                        UV uv;
+                        double distance;
+                        ProjectOnSurface(face, p, out uv, out distance);
+                        if(uv==null||distance>TopTolerance)throw new InvalidOperationException("Не удалось проверить верх крыши.");
+                        var n=face.ComputeNormal(uv);
+                        output.Add(new TopPoint{Point=new XYZ(p.X,p.Y,p.Z),Normal=new XYZ(n.X,n.Y,n.Z)});
+                    }
             if(output.Count==0)throw new InvalidOperationException("Не найдены верхние грани крыши.");
             return output;
         }
-        internal static void CheckTop(IList<TopPoint> before,RoofBase roof)
+        private const double TopTolerance = 0.001 / 304.8;
+
+        private static void ProjectOnSurface(Face face, XYZ point, out UV uv, out double distance)
         {
-            var faces=Tops(roof);
-            foreach(var p in before)
+            using (var hit = face.Project(point))
             {
-                bool found=false;
-                foreach(var face in faces)using(var projection=face.Project(p.Point))
-                    if(projection!=null&&projection.Distance<1e-7&&face.ComputeNormal(projection.UVPoint).DotProduct(p.Normal)>1-1e-8){found=true;break;}
-                if(!found)throw new InvalidOperationException("При временном изменении толщины сдвинулся верх крыши. Нужна крыша по граням с расположением граней «Верх». Исходная крыша восстановлена.");
+                if (hit != null && hit.Distance <= TopTolerance)
+                {
+                    uv = hit.UVPoint;
+                    distance = hit.Distance;
+                    return;
+                }
             }
+            // A miter can change the trimmed edge when thickness changes. Compare
+            // the supporting surfaces, then test the resulting solids separately.
+            using (var surface = face.GetSurface()) surface.Project(point, out uv, out distance);
         }
+
+        private static bool OnTop(TopPoint sample, IEnumerable<Face> faces, XYZ shift)
+        {
+            var point = sample.Point + shift;
+            foreach (var face in faces)
+            {
+                var plane = face as PlanarFace;
+                if (plane != null)
+                {
+                    if (Math.Abs((point - plane.Origin).DotProduct(plane.FaceNormal)) <= TopTolerance &&
+                        plane.FaceNormal.DotProduct(sample.Normal) > 1 - 1e-8) return true;
+                    continue;
+                }
+                UV uv;
+                double distance;
+                try { ProjectOnSurface(face, point, out uv, out distance); }
+                catch (Autodesk.Revit.Exceptions.InvalidOperationException) { continue; }
+                if (uv != null && Math.Abs(distance) <= TopTolerance &&
+                    face.ComputeNormal(uv).DotProduct(sample.Normal) > 1 - 1e-8) return true;
+            }
+            return false;
+        }
+
+        private static bool AlignTop(Document doc, RoofBase roof, IList<TopPoint> original)
+        {
+            var faces = Tops(roof);
+            if (original.All(point => OnTop(point, faces, XYZ.Zero))) return true;
+            var offset = roof.get_Parameter(BuiltInParameter.ROOF_LEVEL_OFFSET_PARAM);
+            if (offset == null || offset.IsReadOnly || offset.StorageType != StorageType.Double) return false;
+
+            var first = original[0];
+            // Some roofs rebuild with an elevation change. A temporary offset is
+            // justified only if a single vertical translation matches every sample.
+            var differences = faces.OfType<PlanarFace>()
+                .Where(face => face.FaceNormal.Z > 1e-6 && face.FaceNormal.DotProduct(first.Normal) > 1 - 1e-8)
+                .Select(face => (first.Point - face.Origin).DotProduct(face.FaceNormal) / face.FaceNormal.Z)
+                .OrderBy(delta => Math.Abs(delta));
+            foreach (double delta in differences)
+            {
+                if (!original.All(point => OnTop(point, faces, -XYZ.BasisZ * delta))) continue;
+                if (!offset.Set(offset.AsDouble() + delta)) return false;
+                doc.Regenerate();
+                var rebuilt = Tops(roof);
+                return original.All(point => OnTop(point, rebuilt, XYZ.Zero));
+            }
+            return false;
+        }
+
         internal static List<Solid> PrefixParts(Document doc,IList<RoofBase> roofs,RoofType originalType,double width,ElementId material,XYZ anchor,IList<List<TopPoint>> tops,Solid original,Action<string> progress)
         {
             progress("Временная крыша до глубины "+(width*304.8).ToString("0.###")+" мм: перестроение");
@@ -102,16 +160,13 @@ namespace ARV.RoofLayerHost
             try
             {
                 progress("Временная крыша до глубины "+(width*304.8).ToString("0.###")+" мм: проверка верха");
+                var originalFaces = original.Faces.Cast<Face>().ToList();
                 for(int i=0;i<roofs.Count;i++)
                 {
-                    CheckTop(tops[i],roofs[i]);var current=SampleTops(roofs[i]);
-                    foreach(var sample in current)
-                    {
-                        bool found=false;var point=sample.Point-anchor;
-                        foreach(Face face in original.Faces)using(var projection=face.Project(point))
-                            if(projection!=null&&projection.Distance<1e-7&&face.ComputeNormal(projection.UVPoint).DotProduct(sample.Normal)>1-1e-8){found=true;break;}
-                        if(!found)throw new InvalidOperationException("Верх временного объёма вышел за пределы исходных поверхностей. Перенос отменён.");
-                    }
+                    if (!AlignTop(doc, roofs[i], tops[i]) ||
+                        SampleTops(roofs[i]).Any(sample => !OnTop(sample, originalFaces, -anchor)))
+                        throw new InvalidOperationException("После изменения толщины Revit изменил положение верхних поверхностей крыши. " +
+                            "ID крыши: " + roofs[i].Id + ". Выделение слоя остановлено, временные изменения отменяются.");
                     solids.AddRange(Solids(roofs[i]));
                 }
                 if(solids.Count==0)throw new InvalidOperationException("Временная крыша не содержит объёма.");
@@ -120,6 +175,7 @@ namespace ARV.RoofLayerHost
                 try
                 {
                     foreach(var solid in solids)output.Add(SolidUtils.CreateTransformed(solid,Transform.CreateTranslation(-anchor)));
+                    SolidValidation.Contains(original, output);
                     return output;
                 }
                 catch{foreach(var solid in output)solid.Dispose();throw;}

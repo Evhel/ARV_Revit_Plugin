@@ -1,4 +1,5 @@
-﻿param([string]$RepositoryRoot = (Split-Path $PSScriptRoot -Parent),[ValidateSet('2022','2024')][string]$RevitYear='2022',[string]$Version='1.35.5')
+﻿param([string]$RepositoryRoot = (Split-Path $PSScriptRoot -Parent),[ValidateSet('2022','2024')][string]$RevitYear='2022',[string]$Version='1.35.10',
+    [string]$DistributionPath = (Join-Path $RepositoryRoot 'dist'))
 $script:VerificationApiPath = "C:\Program Files\Autodesk\Revit $RevitYear"
 $ErrorActionPreference = 'Stop'
 [AppDomain]::CurrentDomain.add_ReflectionOnlyAssemblyResolve({
@@ -8,18 +9,18 @@ $ErrorActionPreference = 'Stop'
     if (Test-Path -LiteralPath $path) { return [Reflection.Assembly]::ReflectionOnlyLoadFrom($path) }
     return [Reflection.Assembly]::ReflectionOnlyLoad($eventArgs.Name)
 })
-$package = Join-Path $RepositoryRoot ("dist\Revit$RevitYear")
+$package = Join-Path $DistributionPath ("Revit$RevitYear")
 $plugins = Join-Path $package 'ARV'
-$zipPath = Join-Path $RepositoryRoot ("dist\ARV_Revit_Plugin_Revit${RevitYear}_v$Version.zip")
+$zipPath = Join-Path $DistributionPath ("ARV_Revit_Plugin_Revit${RevitYear}_v$Version.zip")
 $expectedZipHash = ((Get-Content -LiteralPath ($zipPath+'.sha256') -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash -ne $expectedZipHash) { throw 'ZIP sidecar hash mismatch.' }
 $source = [IO.File]::ReadAllText((Join-Path $RepositoryRoot 'src\ARV_Ribbon\Class1.cs'))
 $buttons = [regex]::Matches($source, 'Add\(app, "([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)"')
-if ($buttons.Count -ne 53) { throw 'Expected 53 ribbon mappings.' }
+if ($buttons.Count -ne 54) { throw 'Expected 54 ribbon mappings.' }
 # Revit rejects duplicate internal item names even when command classes differ.
 if ($source -notmatch 'new PushButtonData\(assembly \+ "\." \+ command,') { throw 'Button identity must include assembly and command.' }
 $identities = @($buttons | ForEach-Object { $_.Groups[2].Value + '.' + $_.Groups[3].Value })
-if (@($identities | Select-Object -Unique).Count -ne 53) { throw 'Duplicate ribbon item names.' }
+if (@($identities | Select-Object -Unique).Count -ne 54) { throw 'Duplicate ribbon item names.' }
 $assemblies = @{}
 $metadata = foreach ($file in Get-ChildItem -LiteralPath $plugins -Filter *.dll | Sort-Object Name) {
     $assembly = [Reflection.Assembly]::ReflectionOnlyLoadFrom($file.FullName)
@@ -34,7 +35,7 @@ $metadata = foreach ($file in Get-ChildItem -LiteralPath $plugins -Filter *.dll 
     $expectedIdType=if($RevitYear -eq '2024'){'System.Int64'}else{'System.Int32'}
     if($idMethod.ReturnType.FullName -ne $expectedIdType){throw ('Wrong ID width: '+$file.Name)}
     $commands = @($assembly.GetExportedTypes() | Where-Object { -not $_.IsAbstract -and @($_.GetInterfaces().FullName) -contains 'Autodesk.Revit.UI.IExternalCommand' })
-    $expectedCommands = if ($file.BaseName -eq 'ARV_Ribbon') {0} elseif ($file.BaseName -eq 'Arv.Productivity') {31} elseif ($file.BaseName -in 'HideCategory','HideSubCategory') {2} elseif ($file.BaseName -eq 'CopyViewsWithRename') {2} elseif ($file.BaseName -eq 'LayerFlag') {3} elseif ($file.BaseName -eq 'AreaReinforcementHosts') {2} else {1}
+    $expectedCommands = if ($file.BaseName -eq 'ARV_Ribbon') {0} elseif ($file.BaseName -eq 'Arv.Productivity') {32} elseif ($file.BaseName -in 'HideCategory','HideSubCategory') {2} elseif ($file.BaseName -eq 'CopyViewsWithRename') {2} elseif ($file.BaseName -eq 'LayerFlag') {3} elseif ($file.BaseName -eq 'AreaReinforcementHosts') {2} else {1}
     if ($commands.Count -ne $expectedCommands) { throw ('Unexpected command count: ' + $file.Name) }
     [pscustomobject]@{File=$file.Name;Version=$assembly.GetName().Version.ToString();Architecture=$assembly.GetName().ProcessorArchitecture.ToString();Commands=@($commands.FullName);SHA256=(Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant()}
 }
@@ -109,5 +110,8 @@ try {
 if ($zipFiles -ne @(Get-ChildItem -LiteralPath $package -Recurse -File).Count) { throw 'Incomplete ZIP.' }
 if (Get-ChildItem -LiteralPath $plugins -File | Where-Object { $_.Name -match '^RevitAPI|CreateCeil|FamilyContainerModel|ExportNavis' }) { throw 'Excluded binary in package.' }
 $result = [pscustomobject]@{Version=$Version;RevitYear=$RevitYear;FamilyStatus='Owner RFA files from dist on 2026-11-02; auto-load missing variants from ProgramData; native runtime unverified';ButtonMappings=$buttons.Count;Assemblies=$metadata;ZipFiles=$zipFiles;ZipSHA256=(Get-FileHash -LiteralPath $zipPath).Hash.ToLowerInvariant();NativeExecution='Manual verification by owner; automation intentionally not run.'}
-$result | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $RepositoryRoot ("docs\release-verification-revit$RevitYear.json")) -Encoding UTF8
-("PASS: 18 x64 DLLs for Revit $RevitYear;" )+' 53 command/availability/icon mappings; manifest; checksums; '+$zipFiles+' ZIP files match the package.'
+$reportFolder = if ([IO.Path]::GetFullPath($DistributionPath) -eq [IO.Path]::GetFullPath((Join-Path $RepositoryRoot 'dist'))) {
+    Join-Path $RepositoryRoot 'docs'
+} else { $DistributionPath }
+$result | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $reportFolder ("release-verification-revit$RevitYear.json")) -Encoding UTF8
+("PASS: 18 x64 DLLs for Revit $RevitYear;" )+' 54 command/availability/icon mappings; manifest; checksums; '+$zipFiles+' ZIP files match the package.'

@@ -27,6 +27,7 @@ namespace Autodesk.Revit.DB
   public XYZ[] Points;public bool IsBound=>true;
   public XYZ GetEndPoint(int i)=>Points[i==0?0:Points.Length-1];
   public virtual IList<XYZ> Tessellate()=>Points;
+  public XYZ Evaluate(double t,bool normalized)=>this is Arc arc?arc.Evaluate(t):Points[0]*(1-t)+Points[1]*t;
   public abstract Curve CreateReversed();
  }
  public class Line:Curve
@@ -145,7 +146,22 @@ class EndTests
   var holes=Strip();holes[1].Loops=holes[1].Loops.Concat(new[]{CurveLoop.Create(new Curve[]{Line.CreateBound(P(5,-5,0),P(10,-5,0)),Line.CreateBound(P(10,-5,0),P(5,-10,0)),Line.CreateBound(P(5,-10,0),P(5,-5,0))})}).ToList();Verify(holes,0,"holes protected");
   Verify(one.Concat(one).ToList(),0,"ambiguous adjacency protected");
   var shortResult=WaterproofingEnds.Create(one,Key,400*Mm);Check(shortResult.Steps==0,"short-edge threshold respected");
-  if(args.Length>0)
+  if(args.Length>2&&args[2]=="rounded")
+  {
+   var faces=Read(args[0]);
+   var actual=WaterproofingEnds.Create(faces,Key,.8*Mm);
+   Check(actual.RoundedEnds==2,"two shallow arcs on the outer platform are straightened");
+   Check(actual.Loops.ContainsKey(18),"the right rounded platform is corrected");
+   Check(actual.Loops[18][0].All(c=>c is Line),"only its rounded ends are replaced with chords");
+   Check(!actual.Loops.ContainsKey(0),"the principal foundation curves and holes are retained");
+   Check(actual.Merged.Count==1 && actual.Merged.All(i=>i==19||i==20),"coplanar split removed");
+   var slope=actual.Loops[actual.Merged.Contains(19)?20:19][0];
+   Check(slope.Select(Key).Intersect(actual.Loops[18][0].Select(Key)).Count()==1,"single lower seam");
+   Check(slope.Select(Key).Intersect(faces[0].Loops.SelectMany(l=>l).Select(Key)).Count()==2,"upper edges retained");
+   Check(actual.MaxMove<=5*Mm,"the correction remains within 5 mm");
+   Console.WriteLine("Rounded ends: "+actual.RoundedEnds+"; maximum contour correction: "+(actual.MaxMove*304.8).ToString("F9",CultureInfo.InvariantCulture)+" mm");
+  }
+  else if(args.Length>0)
   {
    var faces=Read(args[0]);var actual=Verify(faces,2,"owner export");
    Check(actual.Loops.Keys.OrderBy(i=>i).SequenceEqual(args.Length>2&&args[2]=="fixture"?new[]{1,2,4,5}:new[]{20,21,22,23}),"only two edge strips changed, all pits/background retained");

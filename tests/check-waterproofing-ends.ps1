@@ -8,3 +8,8 @@ $exe=Join-Path $out 'Checks.exe'
 if($LASTEXITCODE -ne 0){throw 'End correction tests failed to compile.'}
 if($GeometryPath){& $exe $GeometryPath $OutputPath}else{& $exe (Join-Path $RepositoryRoot "tests/fixtures/waterproofing-end-strips.json") (Join-Path $out "fixture-corrected.json") fixture}
 if($LASTEXITCODE -ne 0){throw 'End correction tests failed.'}
+$profile = Join-Path $out 'LayerProfileChecks.exe'
+& $csc /nologo /target:exe /langversion:7.3 /r:System.Runtime.Serialization.dll /main:FoundationLayerProfileTests "/out:$profile" (Join-Path $RepositoryRoot 'src/Productivity/FoundationWaterproofingEnds.cs') (Join-Path $RepositoryRoot 'src/Productivity/FoundationLayerProfile.cs') (Join-Path $RepositoryRoot 'tests/WaterproofingEndsTests.cs') (Join-Path $RepositoryRoot 'tests/FoundationLayerProfileTests.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Layer profile tests failed to compile.' }
+& $profile
+if ($LASTEXITCODE -ne 0) { throw 'Layer profile tests failed.' }

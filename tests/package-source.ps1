@@ -1,4 +1,4 @@
-﻿param([string]$RepositoryRoot=(Split-Path $PSScriptRoot -Parent),[string]$Version='1.35.5')
+﻿param([string]$RepositoryRoot=(Split-Path $PSScriptRoot -Parent),[string]$Version='1.35.10')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
 $root=[IO.Path]::GetFullPath($RepositoryRoot)

@@ -9,7 +9,9 @@ namespace ARV.RoofLayerHost
     {
         // Comparison tolerance only: 1 micrometre, expressed in Revit's internal feet.
         // It never drives changes to the solids, layer thickness or placement.
-        private const double Tolerance=0.001/304.8;
+        private const double SourceTolerance = 0.001 / 304.8;
+        // Family regeneration may round a point by a few micrometres.
+        private const double FamilyTolerance = 0.01 / 304.8;
         private static IList<Curve> Boundaries(Face face)=>face.GetEdgesAsCurveLoops().SelectMany(loop=>loop).ToList();
         private static IEnumerable<XYZ> ExactBoundarySamples(Curve curve)
         {
@@ -88,24 +90,24 @@ namespace ARV.RoofLayerHost
                 Edges=Faces.SelectMany(Boundaries).ToList();
             }
             public void Dispose(){foreach(var curve in Edges)curve.Dispose();}
-            internal bool Includes(XYZ p,SolidCurveIntersectionOptions options)
+            internal bool Includes(XYZ p,SolidCurveIntersectionOptions options, double tolerance)
             {
-                if(p.X<MinX-Tolerance||p.X>MaxX+Tolerance||p.Y<MinY-Tolerance||p.Y>MaxY+Tolerance||p.Z<MinZ-Tolerance||p.Z>MaxZ+Tolerance)return false;
+                if(p.X<MinX-tolerance||p.X>MaxX+tolerance||p.Y<MinY-tolerance||p.Y>MaxY+tolerance||p.Z<MinZ-tolerance||p.Z>MaxZ+tolerance)return false;
                 foreach(var face in Faces)using(var projection=face.Project(p))
-                    if(projection!=null&&projection.Distance<=Tolerance)return true;
+                    if(projection!=null&&projection.Distance<=tolerance)return true;
                 using(var line=Line.CreateBound(new XYZ(p.X,p.Y,MinZ-1),new XYZ(p.X,p.Y,MaxZ+1)))
                 using(var hits=Body.IntersectWithCurve(line,options))
                     for(int i=0;i<hits.SegmentCount;i++)using(var segment=hits.GetCurveSegment(i))
                     {
                         double a=segment.GetEndPoint(0).Z,b=segment.GetEndPoint(1).Z;
-                        if(p.Z>=Math.Min(a,b)-Tolerance&&p.Z<=Math.Max(a,b)+Tolerance)return true;
+                        if(p.Z>=Math.Min(a,b)-tolerance&&p.Z<=Math.Max(a,b)+tolerance)return true;
                     }
                 var edge=NearestBoundary(Edges,p);
-                if(edge!=null&&edge.DistanceTo(p)<=Tolerance)return true;
+                if(edge!=null&&edge.DistanceTo(p)<=tolerance)return true;
                 return false;
             }
         }
-        private static void Within(IList<Solid> containers,IEnumerable<Solid> candidates)
+        private static void Within(IList<Solid> containers,IEnumerable<Solid> candidates, double tolerance)
         {
             var queries=new List<Query>();
             try
@@ -114,19 +116,20 @@ namespace ARV.RoofLayerHost
                 if(queries.Count==0)throw new InvalidOperationException("Нет контрольного объёма.");
                 using(var options=new SolidCurveIntersectionOptions{ResultType=SolidCurveIntersectionMode.CurveSegmentsInside})
                 foreach(var body in candidates)foreach(var p in Samples(body))
-                    if(!queries.Any(q=>q.Includes(p,options)))throw new InvalidOperationException("Контрольная точка объёма оказалась снаружи или внутри отверстия. Локальные координаты точки, мм: "+(p.X*304.8).ToString("0.######")+"; "+(p.Y*304.8).ToString("0.######")+"; "+(p.Z*304.8).ToString("0.######")+". Контрольные границы Z, мм: "+(queries.Min(q=>q.MinZ)*304.8).ToString("0.######")+"..."+(queries.Max(q=>q.MaxZ)*304.8).ToString("0.######")+". Допуск проверки: 0,001 мм.");
+                    if(!queries.Any(q=>q.Includes(p,options,tolerance)))throw new InvalidOperationException("Контрольная точка объёма оказалась снаружи или внутри отверстия. Локальные координаты точки, мм: "+(p.X*304.8).ToString("0.######")+"; "+(p.Y*304.8).ToString("0.######")+"; "+(p.Z*304.8).ToString("0.######")+". Контрольные границы Z, мм: "+(queries.Min(q=>q.MinZ)*304.8).ToString("0.######")+"..."+(queries.Max(q=>q.MaxZ)*304.8).ToString("0.######")+". Допуск проверки: "+(tolerance*304.8).ToString("0.###")+" мм.");
             }
             finally{foreach(var query in queries)query.Dispose();}
         }
-        internal static void Contains(Solid container,IEnumerable<Solid> candidates)=>Within(new[]{container},candidates);
-        internal static void Same(IList<Solid> reference,IList<Solid> actual)
+        internal static void Contains(Solid container,IEnumerable<Solid> candidates)=>Within(new[]{container},candidates,SourceTolerance);
+        internal static void Same(IList<Solid> reference,IList<Solid> actual, bool familyCopy = false)
         {
             if(reference.Count==0||actual.Count==0)throw new InvalidOperationException("Не найден объём для сравнения основы.");
             LayerPlan.CheckVolume(actual.Sum(s=>s.Volume),reference.Sum(s=>s.Volume));
             // Internal surfaces are legitimate when a family represents one body as several forms.
-            try{Within(reference,actual);}
+            double tolerance = familyCopy ? FamilyTolerance : SourceTolerance;
+            try{Within(reference,actual,tolerance);}
             catch(InvalidOperationException ex){throw new InvalidOperationException("Новая основа → исходный слой. "+ex.Message,ex);}
-            try{Within(actual,reference);}
+            try{Within(actual,reference,tolerance);}
             catch(InvalidOperationException ex){throw new InvalidOperationException("Исходный слой → новая основа. "+ex.Message,ex);}
         }
     }

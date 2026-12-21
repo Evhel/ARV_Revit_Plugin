@@ -11,7 +11,7 @@
     <Reference Include="RevitAPI"><HintPath>$(RevitApiPath)\RevitAPI.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="RevitAPIUI"><HintPath>$(RevitApiPath)\RevitAPIUI.dll</HintPath><Private>False</Private></Reference>
   </ItemGroup>
-  <ItemGroup><Compile Include="Command.cs"/><Compile Include="Geometry.cs"/><Compile Include="LayerPlan.cs"/><Compile Include="Placement.cs"/><Compile Include="SolidValidation.cs"/><Compile Include="ResultView.cs"/><Compile Include="AssemblyInfo.cs"/>
+  <ItemGroup><Compile Include="Command.cs"/><Compile Include="RebarLayerFamily.cs"/><Compile Include="Geometry.cs"/><Compile Include="LayerPlan.cs"/><Compile Include="Placement.cs"/><Compile Include="SolidValidation.cs"/><Compile Include="ResultView.cs"/><Compile Include="AssemblyInfo.cs"/>
     <Compile Include="..\Common\RevitSupport.cs"><Link>Common\RevitSupport.cs</Link></Compile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

@@ -10,7 +10,7 @@ namespace ARV.Productivity
     {
         private const double NormalTolerance = 1e-8;
 
-        internal static Solid Build(Solid source, double shortEdge, out string endReport)
+        internal static Solid Build(Solid source, double shortEdge, out string endReport, bool alignEnds = true)
         {
             var bottoms = WaterproofingFaceSelection.SelectBottoms(source);
             // A ready roof often already has a single lower envelope. Re-unioning
@@ -18,7 +18,7 @@ namespace ARV.Productivity
             // Bypass only after checking the complete projected regions, including holes.
             if (CanUseDirectFaces(bottoms))
             {
-                var direct = Extract(bottoms, shortEdge, out endReport);
+                var direct = Extract(bottoms, shortEdge, alignEnds, out endReport);
                 endReport = "Нижняя оболочка: исходные грани без повторного Boolean.\n" + endReport;
                 return direct;
             }
@@ -52,7 +52,7 @@ namespace ARV.Productivity
                             closure.Dispose(); closure = next;
                         }
                     }
-                return Extract(closure.Faces.Cast<Face>().Where(f => f is PlanarFace && ((PlanarFace)f).FaceNormal.Z < -NormalTolerance).ToList(), shortEdge, out endReport);
+                return Extract(closure.Faces.Cast<Face>().Where(f => f is PlanarFace && ((PlanarFace)f).FaceNormal.Z < -NormalTolerance).ToList(), shortEdge, alignEnds, out endReport);
             }
             finally { closure?.Dispose(); }
         }
@@ -111,7 +111,7 @@ namespace ARV.Productivity
             internal bool Reversed;
         }
 
-        private static Solid Extract(IList<Face> lowerFaces, double shortEdge, out string endReport)
+        private static Solid Extract(IList<Face> lowerFaces, double shortEdge, bool alignEnds, out string endReport)
         {
             using (var builder = new BRepBuilder(BRepType.OpenShell))
             {
@@ -123,13 +123,17 @@ namespace ARV.Productivity
                 // local end edits even though they are not candidates for that edit.
                 var protectedEdges = lowerFaces.Where(f => !(f is PlanarFace))
                     .SelectMany(f => f.GetEdgesAsCurveLoops()).SelectMany(l => l).Select(curveKey).ToList();
-                var ends = WaterproofingEnds.Create(planarFaces, curveKey, shortEdge, protectedEdges);
+                var ends = alignEnds ? WaterproofingEnds.Create(planarFaces, curveKey, shortEdge, protectedEdges)
+                    : new WaterproofingEnds.Change();
                 endReport = "Торцы перепадов: обработано " + ends.Steps + "; максимальная правка " + (ends.MaxMove * 304.8).ToString("0.###") + " мм (предел 5 мм).";
+                if (ends.RoundedEnds > 0) endReport += " Спрямлено локальных дуг торцов: " + ends.RoundedEnds + ".";
+                if (ends.Merged.Count > 0) endReport += " Убрано внутренних швов ската: " + ends.Merged.Count + ".";
                 if (ends.Skipped > 0) endReport += " Пропущено несовместимых или превышающих допуск участков: " + ends.Skipped + ".";
                 for (int faceIndex = 0; faceIndex < lowerFaces.Count; faceIndex++)
                 {
                     Face face = lowerFaces[faceIndex]; var planar = face as PlanarFace;
                     int planarIndex = planar == null ? -1 : planarFaces.IndexOf(planar);
+                    if (ends.Merged.Contains(planarIndex)) continue;
                     BRepBuilderGeometryId faceId;
                     using (var surface = WaterproofingSurfaceCopy.Create(face))
                         faceId = builder.AddFace(surface, !face.OrientationMatchesSurfaceOrientation);

@@ -48,6 +48,17 @@
     <Page Include="ToolWindow.xaml"><Generator>MSBuild:Compile</Generator></Page>
     <Page Include="..\Common\ArvTheme.xaml"><Link>Common\ArvTheme.xaml</Link><Generator>MSBuild:Compile</Generator></Page>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="FoundationRebarLayerCommand.cs"/>
+    <Compile Include="FoundationLayerGeometry.cs"/>
+    <Compile Include="FoundationLayerProfile.cs"/>
+    <ProjectReference Include="..\RoofLayerHost\RoofLayerHost.csproj">
+      <Project>{F1BD7489-E79B-4E39-8A5E-C75B98530862}</Project>
+      <Name>RoofLayerHost</Name>
+      <Aliases>ConcreteLayer</Aliases>
+      <Private>False</Private>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
 
   <ItemGroup><Compile Include="..\Common\FinishHelpLink.cs"><Link>Common\FinishHelpLink.cs</Link></Compile></ItemGroup>

@@ -12,7 +12,9 @@ namespace ARV.RoofLayerHost
 
         // Called only after the host transaction/group is committed. A display failure
         // must never roll back a successfully created reinforcement host.
-        internal static string Show(UIDocument ui,FamilyInstance host,int layer)
+        internal static string Show(UIDocument ui,FamilyInstance host,int layer) => Show(ui, host, "слой " + layer);
+
+        internal static string Show(UIDocument ui,FamilyInstance host,string layer)
         {
             View3D view=null;
             try
@@ -29,7 +31,7 @@ namespace ARV.RoofLayerHost
             catch(Exception ex)
             {
                 return "Основа сохранена в проекте, ID: "+host.Id+".\nАвтоматический показ не завершён: "+ex.Message+
-                    (view==null?"":"\nВид результата: «"+view.Name+"».")+"\nПовторный запуск для тех же крыш и слоя попробует показать эту основу без создания копии.";
+                    (view==null?"":"\nВид результата: «"+view.Name+"».")+"\nПовторный запуск с теми же исходными элементами и настройками покажет сохранённую основу.";
             }
         }
 
@@ -43,7 +45,7 @@ namespace ARV.RoofLayerHost
             return builder.Finish();
         }
 
-        private static View3D Prepare(Document doc,FamilyInstance host,int layer)
+        private static View3D Prepare(Document doc,FamilyInstance host,string layer)
         {
             var schema=GetSchema();var field=schema.GetField("HostUniqueId");
             var view=new FilteredElementCollector(doc).OfClass(typeof(View3D)).Cast<View3D>().FirstOrDefault(v=>
@@ -60,7 +62,7 @@ namespace ARV.RoofLayerHost
                     var type=new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>().FirstOrDefault(t=>t.ViewFamily==ViewFamily.ThreeDimensional);
                     if(type==null)throw new InvalidOperationException("В проекте нет типа 3D-вида.");
                     view=View3D.CreateIsometric(doc,type.Id);
-                    string name="ARV — Бетон, слой "+layer+" ("+host.Id+")",candidate=name;int suffix=2;
+                    string name="ARV — Бетон, "+layer+" ("+host.Id+")",candidate=name;int suffix=2;
                     var names=new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>().Select(v=>v.Name).ToList();
                     while(names.Contains(candidate,StringComparer.OrdinalIgnoreCase))candidate=name+" — "+suffix++;
                     view.Name=candidate;

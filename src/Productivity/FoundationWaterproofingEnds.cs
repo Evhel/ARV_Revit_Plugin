@@ -12,7 +12,8 @@ namespace ARV.Productivity
         internal sealed class Change
         {
             internal readonly Dictionary<int,IList<CurveLoop>> Loops=new Dictionary<int,IList<CurveLoop>>();
-            internal int Steps,Skipped;
+            internal int Steps,Skipped,RoundedEnds;
+            internal readonly HashSet<int> Merged = new HashSet<int>();
             internal double MaxMove;
         }
         private sealed class Candidate
@@ -56,7 +57,161 @@ namespace ARV.Productivity
                 result.Loops.Add(c.Platform,c.FlatLoops);result.Loops.Add(c.Slope,c.SlopeLoops);
                 result.Steps++;result.MaxMove=Math.Max(result.MaxMove,c.Move);
             }
+            StraightenRoundedEnds(faces, loops, uses, key, shortEdge, result);
             return result;
+        }
+
+        private static void StraightenRoundedEnds(IList<PlanarFace> faces, List<List<List<Curve>>> loops,
+            IDictionary<string, int> uses, Func<Curve, string> key, double shortEdge, Change result)
+        {
+            for (int p = 0; p < faces.Count; p++)
+            {
+                if (result.Loops.ContainsKey(p) || faces[p].FaceNormal.Z > -1 + 1e-10 || loops[p].Count != 1)
+                    continue;
+
+                var boundary = loops[p][0];
+                var shared = boundary.OfType<Line>().Where(c => uses[key(c)] == 2).ToList();
+                if (shared.Count != 2 || boundary.Count != 6 || boundary.Count(c => c is Arc) != 2)
+                    continue;
+                var replacement = boundary.ToArray();
+                var neighbours = new List<int>();
+                double maxMove = 0;
+                int corrected = 0;
+                for (int i = 0; i < boundary.Count; i++)
+                {
+                    var arc = boundary[i] as Arc;
+                    if (arc == null || !arc.IsBound || uses[key(arc)] != 1) continue;
+                    var previous = boundary[(i + boundary.Count - 1) % boundary.Count];
+                    var next = boundary[(i + 1) % boundary.Count];
+                    if (!(previous is Line) || !(next is Line)) continue;
+                    bool previousShared = shared.Contains(previous), nextShared = shared.Contains(next);
+                    if (previousShared == nextShared || uses[key(previousShared ? next : previous)] != 1) continue;
+                    var a = previous.GetEndPoint(1);
+                    var b = next.GetEndPoint(0);
+                    // Retain every straight edge, including the two seams. Small endpoint
+                    // differences can arise when Revit tessellates a trimmed analytical arc.
+                    double endpointMove = Math.Max(a.DistanceTo(arc.GetEndPoint(0)), b.DistanceTo(arc.GetEndPoint(1)));
+                    if (a.DistanceTo(b) < shortEdge || endpointMove > Limit) continue;
+                    var seam = previousShared ? previous : next;
+                    var junction = previousShared ? a : b;
+                    var outer = previousShared ? b : a;
+                    var slope = Enumerable.Range(0, faces.Count).Where(s => s != p &&
+                        faces[s].FaceNormal.Z < -1e-6 && faces[s].FaceNormal.Z > -1 + 1e-8 &&
+                        !result.Loops.ContainsKey(s) && loops[s].Count == 1 &&
+                        loops[s][0].Any(c => key(c) == key(seam))).ToList();
+                    if (slope.Count != 1 || !HasAlignedSide(loops[slope[0]][0], uses, key, junction, outer))
+                        continue;
+                    var chord = Line.CreateBound(a, b);
+                    double deviation = Math.Max(endpointMove, CurveBound(arc, chord));
+                    if (double.IsNaN(deviation) || deviation > Limit) continue;
+                    replacement[i] = chord;
+                    neighbours.Add(slope[0]);
+                    maxMove = Math.Max(maxMove, deviation);
+                    corrected++;
+                }
+                if (corrected != 2 || !Connected(replacement.ToList()) || HasCrossing(replacement) ||
+                    Area(boundary, faces[p].FaceNormal) * Area(replacement, faces[p].FaceNormal) <= 0)
+                    continue;
+                if (MergeStrip(faces, loops, uses, key, p, neighbours, shortEdge, result))
+                    continue;
+                result.Loops.Add(p, new[] { CurveLoop.Create(replacement) });
+                result.RoundedEnds += corrected;
+                result.MaxMove = Math.Max(result.MaxMove, maxMove);
+            }
+        }
+
+        // A seam across a single plane can leave a sliver when Revit offsets the roof.
+        // Join the two coplanar pieces and square both ends against the upper edge.
+        private static bool MergeStrip(IList<PlanarFace> faces, List<List<List<Curve>>> loops,
+            IDictionary<string, int> uses, Func<Curve,string> key, int p, List<int> neighbours,
+            double shortEdge, Change result)
+        {
+            int s = neighbours[0], other = neighbours[1];
+            if (s == other || faces[s].FaceNormal.DistanceTo(faces[other].FaceNormal) > 1e-10 ||
+                result.Merged.Contains(s) || result.Merged.Contains(other)) return false;
+            var flat = loops[p][0];
+            int start = flat.FindIndex(c => uses[key(c)] == 2 &&
+                uses[key(flat[(flat.IndexOf(c) + 1) % flat.Count])] == 2);
+            if (start < 0) return false;
+            flat = Rotate(flat, start);
+            var halves = neighbours.Select(i => loops[i][0]).ToList();
+            if (halves.Any(h => h.Count != 4 || h.Any(c => !(c is Line)))) return false;
+            var common = halves[0].Select(key).Intersect(halves[1].Select(key)).ToList();
+            if (common.Count != 1 || uses[common[0]] != 2) return false;
+            var perimeter = halves.SelectMany(h => h).Where(c => key(c) != common[0]).ToList();
+            var ordered = new List<Curve>();
+            var point = flat[1].GetEndPoint(1);
+            while (perimeter.Count > 0)
+            {
+                var next = perimeter.Where(c => c.GetEndPoint(0).DistanceTo(point) < Eps).ToList();
+                if (next.Count != 1) return false;
+                ordered.Add(next[0]);
+                perimeter.Remove(next[0]);
+                point = next[0].GetEndPoint(1);
+            }
+            if (key(ordered[0]) != key(flat[1]) || key(ordered[1]) != key(flat[0]) ||
+                uses[key(ordered[3])] != 2 || uses[key(ordered[4])] != 2) return false;
+            foreach (var edge in ordered.Skip(3).Take(2))
+                if (!Enumerable.Range(0, faces.Count).Any(i => i != p && faces[i].FaceNormal.Z < -1 + 1e-10 &&
+                    loops[i].SelectMany(l => l).Any(c => key(c) == key(edge)))) return false;
+            var lower = Line.CreateBound(flat[0].GetEndPoint(0), flat[1].GetEndPoint(1));
+            var upper = Line.CreateBound(ordered[3].GetEndPoint(0), ordered[4].GetEndPoint(1));
+            if (SegmentDistance(flat[0].GetEndPoint(1), lower) > Eps ||
+                SegmentDistance(ordered[3].GetEndPoint(1), upper) > Eps ||
+                upper.GetEndPoint(0).Z <= lower.GetEndPoint(0).Z + shortEdge) return false;
+            var platform = new List<Curve> { lower };
+            platform.AddRange(flat.Skip(2));
+            var slope = new List<Curve> { lower.CreateReversed(), ordered[2], upper, ordered[5] };
+            var candidate = Make(faces[p], faces[s], platform, slope, 0, 0, 2, p, s, shortEdge);
+            if (candidate == null) return false;
+            var corrected = candidate.SlopeLoops[0].ToList();
+            corrected.RemoveAt(2);
+            corrected.InsertRange(2, ordered.Skip(3).Take(2));
+            result.Loops.Add(p, candidate.FlatLoops);
+            result.Loops.Add(s, new[] { CurveLoop.Create(corrected) });
+            result.Merged.Add(other);
+            result.MaxMove = Math.Max(result.MaxMove, candidate.Move);
+            result.Steps++;
+            result.RoundedEnds += 2;
+            return true;
+        }
+
+        private static bool HasCrossing(IList<Curve> boundary)
+        {
+            for (int i = 0; i < boundary.Count; i++)
+                for (int j = i + 2; j < boundary.Count; j++)
+                {
+                    if (i == 0 && j == boundary.Count - 1) continue;
+                    var first = boundary[i];
+                    var second = boundary[j];
+                    var a = first.GetEndPoint(0);
+                    var b = first.GetEndPoint(1);
+                    var c = second.GetEndPoint(0);
+                    var d = second.GetEndPoint(1);
+                    if (SegmentDistance(a, second) < Eps || SegmentDistance(b, second) < Eps ||
+                        SegmentDistance(c, first) < Eps || SegmentDistance(d, first) < Eps) return true;
+                    if (Math.Sign((b - a).CrossProduct(c - a).Z) != Math.Sign((b - a).CrossProduct(d - a).Z) &&
+                        Math.Sign((d - c).CrossProduct(a - c).Z) != Math.Sign((d - c).CrossProduct(b - c).Z)) return true;
+                }
+            return false;
+        }
+
+        private static bool HasAlignedSide(IEnumerable<Curve> slope, IDictionary<string, int> uses,
+            Func<Curve, string> key, XYZ junction, XYZ outer)
+        {
+            var delta = outer - junction;
+            var chordDirection = new XYZ(delta.X, delta.Y, 0).Normalize();
+            return slope.OfType<Line>().Where(c => uses[key(c)] == 1).Any(side =>
+            {
+                var start = side.GetEndPoint(0);
+                var finish = side.GetEndPoint(1);
+                XYZ upper = start.DistanceTo(junction) < Eps ? finish :
+                    finish.DistanceTo(junction) < Eps ? start : null;
+                if (upper == null || upper.Z <= junction.Z + Eps) return false;
+                var run = new XYZ(upper.X - junction.X, upper.Y - junction.Y, 0);
+                return run.DotProduct(chordDirection) < -Eps &&
+                    run.CrossProduct(chordDirection).GetLength() <= Limit;
+            });
         }
         private static List<Curve> Rotate(List<Curve> input,int start)=>input.Skip(start).Concat(input.Take(start)).ToList();
         private static Candidate Make(PlanarFace platform,PlanarFace slopeFace,List<Curve> flat,List<Curve> slope,int sharedIndex,int lowerIndex,int upperIndex,int p,int s,double shortEdge)

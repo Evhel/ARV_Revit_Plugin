@@ -29,5 +29,5 @@ using System.Runtime.InteropServices;
 //      Номер сборки
 //      Редакция
 //
-[assembly: AssemblyVersion("1.35.5.0")]
-[assembly: AssemblyFileVersion("1.35.5.0")]
+[assembly: AssemblyVersion("1.35.10.0")]
+[assembly: AssemblyFileVersion("1.35.10.0")]

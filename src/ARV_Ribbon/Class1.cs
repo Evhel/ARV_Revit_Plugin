@@ -52,6 +52,7 @@ namespace ARV_Ribbon
                 added += Add(app, "Виды", "PlaceViewsOnSheet", "PlaceViewsOnSheet.PlaceViewsCommand", "ViewsToSheets.png", "Виды\nна лист", "Разместить выбранные виды по алфавиту параметра «Имя вида»", errors);
                 added += Add(app, "КР", "Arv.Productivity", "ARV.Productivity.FoundationWaterproofingCommand", "FoundationWaterproofing.png", "Гидроизоляция\nФП", "Создать основу по нижним граням плиты и открыть крышу по грани; создание крыши завершается вручную", errors);
                 added += Add(app, "КР", "Arv.ConcreteLayer", "ARV.RoofLayerHost.Command", "ConcreteLayer.png", "Бетонный\nслой", "Создать основу арматуры из выбранного слоя крыши и показать её в отдельном 3D-виде", errors);
+                added += Add(app, "КР", "Arv.Productivity", "ARV.Productivity.FoundationRebarLayerCommand", "ConcreteLayer.png", "Слой\nпод ФП", "Создать слой под выбранным элементом или предыдущим слоем. Задайте материал и толщину по нормали.", errors);
                 added += Add(app, "КР", "ElementViews", "ARV.ElementViews.Command", "ElementViews.png", "Создать виды\nэлемента", "Создать разрезы элемента, горизонтальные планы и отдельный лист", errors);
                 added += Add(app, "Виды", "TightCropPlugin", "AdjustCropToBreakLines.AdjustCropToBreakLinesCommand", "ViewsCut.png", "Обрезать\nвиды", "Подогнать прямоугольную обрезку без изменения глубины", errors);
                 added += Add(app, "Виды", "ViewNumberingPlugin", "ViewNumberingPlugin.Command", "ViewNumber.png", "Нумерация\nвидов", "Нумеровать выбранные видовые экраны по положению на листе", errors);
@@ -81,7 +82,7 @@ namespace ARV_Ribbon
                 added += Add(app, "АР", "Arv.Productivity", "ARV.Productivity.CurtainsCommand", "CurtainViews.png", "Витражи", "Развёртки прямых и криволинейных витражей", errors);
             }
             catch (Exception ex) { errors.Add(ex.Message); }
-            if (errors.Count > 0) TaskDialog.Show("Панель ARV", $"Подключено команд: {added} из 51.\n" + string.Join("\n", errors));
+            if (errors.Count > 0) TaskDialog.Show("Панель ARV", $"Подключено команд: {added} из 54.\n" + string.Join("\n", errors));
             return added == 0 ? Result.Failed : Result.Succeeded;
         }
 
