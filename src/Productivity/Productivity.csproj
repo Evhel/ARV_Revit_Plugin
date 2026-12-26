@@ -1,4 +1,4 @@
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')"/>
   <PropertyGroup>
     <Configuration Condition="'$(Configuration)'==''">Debug</Configuration><Platform Condition="'$(Platform)'==''">AnyCPU</Platform>
@@ -51,6 +51,14 @@
   <ItemGroup>
     <Compile Include="FoundationRebarLayerCommand.cs"/>
     <Compile Include="FoundationLayerGeometry.cs"/>
+    <Compile Include="FoundationLayerName.cs"/>
+    <Compile Include="MitredSkin.cs"/>
+    <Compile Include="MitredLayer.cs"/>
+    <Compile Include="LayerProfiles.cs"/>
+    <Compile Include="GeneralLayerMesh.cs"/>
+    <Compile Include="GeneralLayerGeometry.cs"/>
+    <Compile Include="TessellationScale.cs"/>
+    <Compile Include="LayerSurfaceDirection.cs"/>
     <Compile Include="FoundationLayerProfile.cs"/>
     <ProjectReference Include="..\RoofLayerHost\RoofLayerHost.csproj">
       <Project>{F1BD7489-E79B-4E39-8A5E-C75B98530862}</Project>

@@ -1,4 +1,4 @@
-﻿param([string]$RepositoryRoot = (Split-Path $PSScriptRoot -Parent),[ValidateSet('2022','2024')][string]$RevitYear='2022',[string]$Version='1.35.10',
+﻿param([string]$RepositoryRoot = (Split-Path $PSScriptRoot -Parent),[ValidateSet('2022','2024')][string]$RevitYear='2022',[string]$Version='1.35.17',
     [string]$DistributionPath = (Join-Path $RepositoryRoot 'dist'))
 $script:VerificationApiPath = "C:\Program Files\Autodesk\Revit $RevitYear"
 $ErrorActionPreference = 'Stop'

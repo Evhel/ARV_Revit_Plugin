@@ -1,40 +1,40 @@
 ﻿{
-    "Version":  "1.35.10",
+    "Version":  "1.35.17",
     "RevitYear":  "2024",
     "FamilyStatus":  "Owner RFA files from dist on 2026-11-02; auto-load missing variants from ProgramData; native runtime unverified",
     "ButtonMappings":  54,
     "Assemblies":  [
                        {
                            "File":  "AreaReinforcementHosts.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ARV.AreaReinforcementHosts.RehostSingleCommand",
                                             "ARV.AreaReinforcementHosts.RehostByFloorCommand"
                                         ],
-                           "SHA256":  "eccfeff889d1f38992f53340f14b2f42b3088df5f9982c89d3fdf4d3bb244924"
+                           "SHA256":  "5d6c55fd63ecdc80ddff2059a88233ba70964d5c8fdac9e1d5ccaae454d6fd6f"
                        },
                        {
                            "File":  "Arv.ConcreteLayer.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ARV.RoofLayerHost.Command"
                                         ],
-                           "SHA256":  "0584a320acad0a7268d9901cf97c6d2d8c7c6617feb021231008683b794d418e"
+                           "SHA256":  "ac9da2ab599f9d5645b528d6c8d08530bf9d3324db5b0a4005bc926e46973a9a"
                        },
                        {
                            "File":  "Arv.OriginRelocator.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "Arv.OriginRelocator.MoveToInternalOriginCommand"
                                         ],
-                           "SHA256":  "e822aed8d9618bac7d462ab05de53bb7e26f20d5eb772b504136a2b89c582a39"
+                           "SHA256":  "4b7bd736042aa0e2faa3fd3efbbe415c69345d223d4c031faafea4c6bb3de3d3"
                        },
                        {
                            "File":  "Arv.Productivity.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ARV.Productivity.ModelsToTemplatesCommand",
@@ -70,141 +70,141 @@
                                             "ARV.Productivity.WallFinishCommand",
                                             "ARV.Productivity.FoundationRebarLayerCommand"
                                         ],
-                           "SHA256":  "22ae78958e5cde36f51b70f83b742a8827c90c4f546c2f2d9e901f9d551f8f02"
+                           "SHA256":  "af0587dda6e2d671cd5cdaa834c46b79ea86401a282932e2ca456daf2f6b85a8"
                        },
                        {
                            "File":  "ARV_Ribbon.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             null
                                         ],
-                           "SHA256":  "b8897a68c8397b276ca1db235e8ef86c0d4d04df0875e3418ec490c1f11d8003"
+                           "SHA256":  "5ec10eef983850b3762ae3f47a6803e91542d68d5738ca15c6caa4a432198944"
                        },
                        {
                            "File":  "BuildinOpener.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "BuildinOpener.OpenBuildinCommand"
                                         ],
-                           "SHA256":  "0b0d088de6263f709bb5532e115a8b25695f28d152466e2337aa2c6bd145b934"
+                           "SHA256":  "2f0860a795974386c9f797de040f0a4551cda174ecb8999f8e2b76952af3fcab"
                        },
                        {
                            "File":  "CopyViewsWithRename.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "CopyViewsWithRename.CopyViewsCommand",
                                             "CopyViewsWithRename.RenameCommand"
                                         ],
-                           "SHA256":  "3f36c9051cbc0921c8fe86aa7b06cdb6198be24075ca423226d891b49ed09457"
+                           "SHA256":  "5cf4704cabb72bdf602162c6a94b6d965e75490835c2b3ef1713ec1fecd25a1d"
                        },
                        {
                            "File":  "CreateBlankSheetsPlugin.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "CreateBlankSheetsPlugin.CreateBlankSheetsCommand"
                                         ],
-                           "SHA256":  "72d72a647f79bc8828fb01b95e605108193622a5ec218561c824cf96f9cc704b"
+                           "SHA256":  "b511224f73356cae54bfd6d0345cdc2b5cd3efb97640e505be254380a68dbc32"
                        },
                        {
                            "File":  "CreateViewsForWorksets.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "WorksetViewsPlugin.WorksetViewsCommand"
                                         ],
-                           "SHA256":  "45979e4c7e35006f6685482de1a90ef508c6a023c47c7f6085e77a33d1103cc8"
+                           "SHA256":  "513823f6faaf2f133155ad189467907177ea32f40b2f8cdb1ea407b7d0738bc4"
                        },
                        {
                            "File":  "ElementViews.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ARV.ElementViews.Command"
                                         ],
-                           "SHA256":  "6676b3f3db3631fd97c4e4a99384f03016cd33f5f7a2c81621e469942bfce732"
+                           "SHA256":  "6e56d28f9883465e5a51a41b26a4b339840772d1315c128aea763f735fb6bb32"
                        },
                        {
                            "File":  "FinishingSchedulePlugin.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "FinishingSchedulePlugin.Command"
                                         ],
-                           "SHA256":  "c6a42fd4985e682394d58cd90f34375eb0d0837b9918e28a9d051256ffcd2da5"
+                           "SHA256":  "2e9347f5dd419cc674d8710af260324b81d03a3ca9251bd212458d38dde52b20"
                        },
                        {
                            "File":  "HideCategory.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "HideCategory.ExternalCommand",
                                             "HideCategory.ShowCommand"
                                         ],
-                           "SHA256":  "ec58c7ccdb90a4b0d176ca9afd4d4bb0237121be90587f8543e89f4deb12e082"
+                           "SHA256":  "cb0e99a5a5ec08dbcd2f3662e004ad6d37bd25e569db820dae391aedba432c52"
                        },
                        {
                            "File":  "HideSubCategory.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "HideCategory.ExternalCommand",
                                             "HideCategory.ShowCommand"
                                         ],
-                           "SHA256":  "100ef7946bd29dac9a62fd01dae9d4485d4649df992ecf7e240813c5c392ecdd"
+                           "SHA256":  "7ffd2421cf44e165be4e50d6a83869c41b72f0810af891e0d5857cc3858612df"
                        },
                        {
                            "File":  "LayerFlag.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ARV.LayerFlag.UpdateFlagsCommand",
                                             "ARV.LayerFlag.SettingsCommand",
                                             "ARV.LayerFlag.PlaceCommand"
                                         ],
-                           "SHA256":  "203acb5c811ee7a2c9d189b4c34be97ecb6d3a705c09dabdada43e92543e672b"
+                           "SHA256":  "081173380940c94696e8c78bfea4fd23e30aa4b8f5980f949b2a33b9bf0c19e9"
                        },
                        {
                            "File":  "PlaceViewsOnSheet.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "PlaceViewsOnSheet.PlaceViewsCommand"
                                         ],
-                           "SHA256":  "c6cc50fa165b5033e89026664c6fef027373ef8a30b7bab448edf1134b166ac3"
+                           "SHA256":  "28968b9150b5440e0cb3919c20bc06e5a96fef67fed497bd75681c26e28eb251"
                        },
                        {
                            "File":  "TightCropPlugin.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "AdjustCropToBreakLines.AdjustCropToBreakLinesCommand"
                                         ],
-                           "SHA256":  "9f928c32eefffbe47af48a1f9116424f0f9ded5de2f40b9082532d8bccf46947"
+                           "SHA256":  "19e10d754e4e665f73e3842f433a7eab829ab71267488028ec80a1c5eba6976b"
                        },
                        {
                            "File":  "ViewNumberingPlugin.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "ViewNumberingPlugin.Command"
                                         ],
-                           "SHA256":  "ced9165c8ba27ac1a6f4b3ec3a0eacf6c646655d556f784f2e163e43cb807a51"
+                           "SHA256":  "a881bfc7bfb962049710b1aab169200911b16eaa293f9cc342ef1b976f9428f4"
                        },
                        {
                            "File":  "WallStartSchedule.dll",
-                           "Version":  "1.35.10.0",
+                           "Version":  "1.35.17.0",
                            "Architecture":  "Amd64",
                            "Commands":  [
                                             "WallStartSchedule.Command"
                                         ],
-                           "SHA256":  "0974160947b1be9acef5736ac8a6874c6d52f0237bb687cc780599ea1fd2c0cb"
+                           "SHA256":  "fb9ae73b47d980024055a6676dd66b0c24abe54398f1ab12d77e838707e79d40"
                        }
                    ],
     "ZipFiles":  101,
-    "ZipSHA256":  "bbea238c8ab4819e1644dc9cec8610fad04c325d55d602d9aa70cc75f06b8c0d",
+    "ZipSHA256":  "0190c0e9b0dbbeb0474c92993f6b4d1aff1faea11ae3615f482517d2d70b0775",
     "NativeExecution":  "Manual verification by owner; automation intentionally not run."
 }

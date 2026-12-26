@@ -13,9 +13,11 @@ namespace ARV.Productivity
     // defects, Boolean topology changes and placement problems without opening Revit remotely.
     internal static class WaterproofingDiagnostics
     {
-        internal static void Save(string path, IEnumerable<Element> sources, Element result, Solid union = null, XYZ origin = null, string failure = null)
+        internal static void Save(string path, IEnumerable<Element> sources, Element result, Solid union = null, XYZ origin = null, string failure = null, IList<double[][]> layerTriangles = null, double? layerThicknessMm = null, double? layerAccuracyMm = null)
         {
             var capture = new GeometryCapture { PluginVersion = typeof(WaterproofingDiagnostics).Assembly.GetName().Version.ToString(), Format = "ARV.Waterproofing.Geometry.v1", Units = "feet", FeetToMillimetres = 304.8, Failure = failure };
+            capture.LayerThicknessMm=layerThicknessMm;capture.LayerAccuracyMm=layerAccuracyMm;
+            if(layerTriangles!=null&&layerTriangles.Count>0){capture.LayerTriangles=layerTriangles.ToList();capture.LayerTrianglesFrame="layer-local-feet";}
             foreach (var source in sources) Capture(source, "source", capture);
             if (result != null) Capture(result, "result", capture);
             if (union != null)
@@ -85,6 +87,10 @@ namespace ARV.Productivity
         [DataMember(EmitDefaultValue = false)] public string PluginVersion;
         [DataMember] public string Format;
         [DataMember(EmitDefaultValue = false)] public string Failure;
+        [DataMember(EmitDefaultValue = false)] public List<double[][]> LayerTriangles;
+        [DataMember(EmitDefaultValue = false)] public string LayerTrianglesFrame;
+        [DataMember(EmitDefaultValue = false)] public double? LayerThicknessMm;
+        [DataMember(EmitDefaultValue = false)] public double? LayerAccuracyMm;
         [DataMember] public string Units;
         [DataMember] public double FeetToMillimetres;
         [DataMember] public List<CapturedSolid> Solids = new List<CapturedSolid>();

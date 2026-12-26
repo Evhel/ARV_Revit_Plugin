@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
@@ -93,6 +93,13 @@ class WaterproofingDiagnosticTests
         body.Faces[1].FailProjection=true;
         WaterproofingDiagnostics.Save(path,new[]{source},null,body,XYZ.Zero,"projection failure");data=Read(path);
         Check(data.Solids[1].Faces[1].NormalSamplingError!=null&&data.Solids[1].Faces[1].Triangles.Count==1,"normal failure preserves geometry export");
+        var layerInput=new List<double[][]>{new[]{new[]{1.0,2.0,3.0},new[]{2.0,2.0,3.0},new[]{1.0,3.0,3.0},new[]{0.0,0.0,-1.0},new[]{0.0,0.0,-1.0}}};
+        WaterproofingDiagnostics.Save(path,new[]{source},null,null,null,"layer solver failure",layerInput,100,.1);
+        data=Read(path);
+        Check(data.LayerTriangles.Count==1&&data.LayerTriangles[0].Length==5,"full solver input vertices and normals serialized");
+        Check(data.LayerTriangles[0][0].SequenceEqual(layerInput[0][0]),"local mesh coordinates not shifted to project frame");
+        Check(data.LayerTrianglesFrame=="layer-local-feet","explicit solver coordinate frame");
+        Check(data.LayerThicknessMm==100&&data.LayerAccuracyMm==.1,"solver thickness and accuracy retained");
         Console.WriteLine("PASS: "+checks+" diagnostic serialization/coordinates/sheet checks on API doubles. No native execution.");
     }
 }

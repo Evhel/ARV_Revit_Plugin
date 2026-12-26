@@ -5,7 +5,7 @@
     [string]$DistributionPath = (Join-Path $PSScriptRoot 'dist')
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.35.10'
+$version = '1.35.17'
 if (-not $RevitApiPath) { $RevitApiPath = "C:\Program Files\Autodesk\Revit $RevitYear" }
 $releaseZip = Join-Path $DistributionPath ("ARV_Revit_Plugin_Revit${RevitYear}_v$version.zip")
 if (Test-Path -LiteralPath $releaseZip) { throw ('Release archive already exists; preserve it or choose a new version: ' + $releaseZip) }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -28,7 +28,8 @@ namespace ARV.RoofLayerHost
         }
 
         public static void Build(Document doc, Document familyDoc, Material sourceMaterial,
-            IList<Solid> bodies, Action<string> progress, bool nativeBlend = false)
+            IList<Solid> bodies, Action<string> progress, bool nativeBlend = false, Material paintMaterial = null, string typeName = null, double layerThickness = 0,
+            IList<Tuple<XYZ,XYZ>> paintSamples = null, double expectedPaintArea = 0, double paintSampleTolerance = 1e-6)
         {
             using(var tx=new Transaction(familyDoc,"ARV — основа арматуры"))
             {
@@ -41,6 +42,28 @@ namespace ARV.RoofLayerHost
                 var behavior=familyDoc.OwnerFamily.get_Parameter(BuiltInParameter.FAMILY_STRUCT_MATERIAL_TYPE);
                 if(behavior!=null&&!behavior.IsReadOnly)behavior.Set((int)StructuralMaterialType.Concrete);
                 var mat=MakeMaterial(doc,familyDoc,sourceMaterial);
+                var manager = familyDoc.FamilyManager;
+                FamilyParameter volumeParameter = null, paintParameter = null;
+                if (paintMaterial != null)
+                {
+                    if (!nativeBlend || string.IsNullOrWhiteSpace(typeName) || !(layerThickness > 0))
+                        throw new InvalidOperationException("Не заданы имя типа и толщина окрашиваемого слоя.");
+                    if (manager.CurrentType == null) manager.NewType(typeName);
+                    else manager.RenameCurrentType(typeName);
+                    // A plain unhosted generic template may have pre-existing types.
+                    // Keep exactly one type so Load cannot choose an unrelated default.
+                    foreach (var other in manager.Types.Cast<FamilyType>().Where(t => t.Name != typeName).ToList())
+                    {
+                        manager.CurrentType = other;
+                        manager.DeleteCurrentType();
+                    }
+                    manager.CurrentType = manager.Types.Cast<FamilyType>().Single();
+                    volumeParameter = manager.AddParameter("Материал объем", GroupTypeId.Materials, SpecTypeId.Reference.Material, false);
+                    paintParameter = manager.AddParameter("Материал краска", GroupTypeId.Materials, SpecTypeId.Reference.Material, false);
+                    manager.Set(volumeParameter, mat.Id);
+                    var paint = paintMaterial.Id == sourceMaterial.Id ? mat : MakeMaterial(doc, familyDoc, paintMaterial);
+                    manager.Set(paintParameter, paint.Id);
+                }
                 var createdForms=new List<FreeFormElement>();
                 var volumes=new List<Solid>();
                 try{foreach(var body in bodies)volumes.AddRange(SolidUtils.SplitVolumes(body));}
@@ -53,10 +76,46 @@ namespace ARV.RoofLayerHost
                         var mp=form.get_Parameter(BuiltInParameter.MATERIAL_ID_PARAM);if(mp!=null&&!mp.IsReadOnly)mp.Set(mat.Id);
                         if (nativeBlend && (mp == null || mp.AsElementId() != mat.Id))
                             throw new InvalidOperationException("Не удалось назначить материал слоя.");
+                        if (volumeParameter != null)
+                        {
+                            if (mp == null || !manager.CanElementParameterBeAssociated(mp))
+                                throw new InvalidOperationException("Материал тела нельзя связать с параметром типа.");
+                            manager.AssociateElementParameterToFamilyParameter(mp, volumeParameter);
+                            if (manager.GetAssociatedFamilyParameter(mp)?.Id != volumeParameter.Id)
+                                throw new InvalidOperationException("Не удалось связать материал тела с параметром типа.");
+                        }
                     }
                 }
                 finally{foreach(var s in volumes)s.Dispose();}
                 familyDoc.Regenerate();
+                if (paintParameter != null)
+                {
+                    progress("Окраска нижних поверхностей параметром типа");
+                    double paintedArea = 0;
+                    foreach (var form in createdForms)
+                    using (var options = new Options { DetailLevel = ViewDetailLevel.Fine })
+                    {
+                        var solids = form.get_Geometry(options).OfType<Solid>().Where(s => s.Volume > 1e-12).ToList();
+                        if (solids.Count == 0) throw new InvalidOperationException("В теле слоя не найдена геометрия для окраски.");
+                        foreach (var solid in solids)
+                        {
+                            var bottoms = paintSamples == null
+                                ? new List<PlanarFace> { LayerBottomFace.Find(solid.Faces.OfType<PlanarFace>(), layerThickness) }
+                                : solid.Faces.OfType<PlanarFace>().Where(face => HasPaintSample(face, paintSamples, paintSampleTolerance)).ToList();
+                            if (bottoms.Count == 0) throw new InvalidOperationException("Не найдена нижняя поверхность расчётного тела для окраски.");
+                            foreach (var bottom in bottoms)
+                            {
+                                familyDoc.Paint(form.Id, bottom, paintParameter);
+                                if (!familyDoc.IsPainted(form.Id, bottom))
+                                    throw new InvalidOperationException("Revit не подтвердил окраску нижней поверхности.");
+                                paintedArea += bottom.Area;
+                            }
+                        }
+                    }
+                    familyDoc.Regenerate();
+                    if (paintSamples != null && Math.Abs(paintedArea - expectedPaintArea) > Math.Max(1e-6, expectedPaintArea * 1e-6))
+                        throw new InvalidOperationException("Площадь нижней окраски отличается от расчётной. Семейство не загружено.");
+                }
                 progress("Проверка геометрии внутри семейства до размещения");
                 var familyBodies=new List<Solid>();
                 try
@@ -108,11 +167,34 @@ namespace ARV.RoofLayerHost
             return resultId;
         }
 
+        private static bool HasPaintSample(PlanarFace face, IList<Tuple<XYZ,XYZ>> samples, double tolerance)
+        {
+            using (var box = face.GetBoundingBox())
+            {
+                var corners = new[] { face.Evaluate(box.Min), face.Evaluate(box.Max),
+                    face.Evaluate(new UV(box.Min.U, box.Max.V)), face.Evaluate(new UV(box.Max.U, box.Min.V)) };
+                double minX=corners.Min(p=>p.X)-tolerance,maxX=corners.Max(p=>p.X)+tolerance;
+                double minY=corners.Min(p=>p.Y)-tolerance,maxY=corners.Max(p=>p.Y)+tolerance;
+                double minZ=corners.Min(p=>p.Z)-tolerance,maxZ=corners.Max(p=>p.Z)+tolerance;
+                foreach(var sample in samples)
+                {
+                    var p=sample.Item1;
+                    if(p.X<minX||p.X>maxX||p.Y<minY||p.Y>maxY||p.Z<minZ||p.Z>maxZ ||
+                        face.FaceNormal.DotProduct(sample.Item2)<1-1e-7 ||
+                        Math.Abs((p-face.Origin).DotProduct(face.FaceNormal))>tolerance)continue;
+                    using(var projection=face.Project(p))
+                        if(projection!=null&&projection.Distance<=tolerance&&face.IsInside(projection.UVPoint))return true;
+                }
+            }
+            return false;
+        }
+
         private static Material MakeMaterial(Document source,Document target,Material material)
         {
             var result=new FilteredElementCollector(target).OfClass(typeof(Material)).Cast<Material>().FirstOrDefault(m=>m.Name==material.Name) ?? (Material)target.GetElement(Material.Create(target,material.Name));result.Color=material.Color;result.Transparency=material.Transparency;
             var asset=source.GetElement(material.StructuralAssetId) as PropertySetElement;
-            if(asset!=null)using(var physical=asset.GetStructuralAsset())result.StructuralAssetId=PropertySetElement.Create(target,physical).Id;
+            if(asset!=null)using(var physical=asset.GetStructuralAsset())result.StructuralAssetId=(new FilteredElementCollector(target).OfClass(typeof(PropertySetElement)).Cast<PropertySetElement>()
+                .FirstOrDefault(existing => existing.Name == physical.Name) ?? PropertySetElement.Create(target,physical)).Id;
             return result;
         }
         private sealed class Owner:Forms.IWin32Window{public IntPtr Handle{get;}internal Owner(IntPtr handle){Handle=handle;}}
